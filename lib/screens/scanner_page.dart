@@ -72,9 +72,8 @@ class _ScannerPageState extends State<ScannerPage> {
             mensagem,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
-          backgroundColor: mensagem.contains("SUCESSO")
-              ? Colors.green
-              : Colors.red,
+          backgroundColor:
+              mensagem.contains("SUCESSO") ? Colors.green : Colors.red,
           duration: const Duration(milliseconds: 1000),
         ),
       );

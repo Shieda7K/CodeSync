@@ -28,16 +28,14 @@ class ConferenciaScreen extends StatelessWidget {
             padding: EdgeInsets.all(16),
             child: Text("Fornecedor: ${nota.fornecedor}"),
           ),
-
           Expanded(
             child: ListView.builder(
               itemCount: nota.itens.length,
               itemBuilder: (ctx, i) {
                 final item = nota.itens[i];
                 // Muda a cor se estiver completo
-                final cor = item.estaCompleto
-                    ? Colors.green[100]
-                    : Colors.white;
+                final cor =
+                    item.estaCompleto ? Colors.green[100] : Colors.white;
 
                 return Card(
                   color: cor,

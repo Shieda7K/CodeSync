@@ -2,7 +2,7 @@ class ItemNota {
   final String codigoBarras;
   final String nomeProduto;
   final int qtdEsperada;
-  int qtdConferida; 
+  int qtdConferida;
 
   ItemNota({
     required this.codigoBarras,
