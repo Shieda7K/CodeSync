@@ -37,7 +37,7 @@ class _ScannerPageState extends State<ScannerPage> {
     });
 
     // 2. VIBRAÇÃO
-    if (await Vibration.hasVibrator() ?? false) {
+    if (await Vibration.hasVibrator()) {
       Vibration.vibrate(duration: 100);
     }
 
@@ -121,7 +121,7 @@ class _ScannerPageState extends State<ScannerPage> {
               left: 20,
               right: 20,
               child: Card(
-                color: Colors.white.withOpacity(0.9), // Levemente transparente
+                color: Colors.white.withValues(alpha: 0.9),
                 elevation: 8,
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),

@@ -4,6 +4,7 @@ import 'scanner_page.dart';
 import '../providers/conferencia_provider.dart';
 
 class ConferenciaScreen extends StatelessWidget {
+  const ConferenciaScreen({super.key});
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<ConferenciaProvider>(context);
