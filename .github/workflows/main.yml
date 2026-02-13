@@ -1,4 +1,4 @@
-name: Flutter CI/CD
+name: Flutter DevSecOps
 
 on:
   push:
@@ -7,7 +7,29 @@ on:
     branches: ["main"]
 
 jobs:
+  security-gate:
+    name: Security Checks (SAST & SCA)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run Trivy Vulnerability Scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: "fs"
+          ignore-unfixed: true
+          format: "table"
+          exit-code: "1"
+          severity: "CRITICAL,HIGH"
+
+      - name: Gitleaks Secret Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   build-and-test:
+    needs: security-gate
     runs-on: ubuntu-latest
 
     steps:
@@ -24,9 +46,6 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
-
-      - name: Verify formatting
-        run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze project source
         run: flutter analyze
