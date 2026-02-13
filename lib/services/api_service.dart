@@ -2,7 +2,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 class ApiService {
-  final String baseUrl = "http://192.168.1.5:3000"; // IP do Backend
+  final String baseUrl = "http://192.168.1.5:3000";
 
   Future<Map<String, dynamic>> buscarNota(String numero) async {
     final response = await http.get(Uri.parse('$baseUrl/notas/$numero'));
