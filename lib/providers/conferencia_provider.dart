@@ -1,115 +1,144 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // Importe essencial para salvar dados no celular
 import '../models/nota_fiscal.dart';
 import '../services/api_service.dart';
 
-// A classe utiliza o mixin 'with ChangeNotifier' para permitir que widgets
-// se inscrevam e escutem notificações de mudanças através do comando 'notifyListeners()'.
+// Mixin ChangeNotifier: Permite que esta classe avise as telas quando algo mudar (notifyListeners)
 class ConferenciaProvider with ChangeNotifier {
-  // Instância do serviço que realiza as chamadas HTTP para o seu backend Node.js.
-  final ApiService _api = ApiService();
+  final ApiService _api = ApiService(); // Conexão com o Backend
 
-  // --- ESTADO PRIVADO ---
-  // Variáveis prefixadas com '_' são privadas para evitar modificações externas sem controle.
-  User?
-      _usuarioLogado; // Armazena os dados do usuário e o token JWT após o login.
-  List<NotaFiscal> _notasFiscais = []; // Lista de notas vindas do servidor.
-  NotaFiscal?
-      _notaSelecionada; // A nota fiscal que está sendo conferida no momento.
+  // --- ESTADO (DADOS) ---
+  User? _usuarioLogado; // Quem está usando o app?
+  List<NotaFiscal> _notasFiscais = []; // Lista de notas baixadas
+  NotaFiscal? _notaSelecionada; // Qual nota estamos conferindo agora?
 
   // --- PREFERÊNCIAS DO USUÁRIO ---
-  // Configurações de hardware e interface que persistem durante a sessão.
+  // Variáveis que controlam o comportamento do app.
+  // Elas iniciam com valores padrão, mas o Construtor vai tentar carregar os salvos logo em seguida.
   bool somAtivado = true;
   bool vibracaoAtivada = true;
   bool leituraContinua =
-      false; // Define se o scanner bipa sucessivamente ou abre popups.
-  bool modoEscuro = false;
+      false; // Se true, bipa direto. Se false, abre popup de qtd.
+  bool modoEscuro = false; // Tema Light ou Dark
 
-  // --- GETTERS ---
-  // Fornecem acesso apenas de leitura para as variáveis privadas.
+  // Getters para acessar as variáveis privadas de fora da classe
   User? get usuarioLogado => _usuarioLogado;
   List<NotaFiscal> get notasFiscais => _notasFiscais;
   NotaFiscal? get notaSelecionada => _notaSelecionada;
 
-  // --- MÉTODOS DE ALTERAÇÃO DE PREFERÊNCIAS ---
-  // Cada método altera o valor e notifica os widgets ouvintes para redesenharem.
-  void toggleSom(bool valor) {
+  // --- CONSTRUTOR ---
+  // É executado IMEDIATAMENTE quando o app abre (no main.dart).
+  ConferenciaProvider() {
+    _carregarPreferencias(); // Chama a função que busca os dados salvos no disco.
+  }
+
+  // --- CARREGAR DADOS DO DISCO ---
+  Future<void> _carregarPreferencias() async {
+    // Obtém acesso ao armazenamento local do celular
+    final prefs = await SharedPreferences.getInstance();
+
+    // Tenta ler as chaves. Se não existir (primeira vez que abre o app), usa o valor depois do '??'.
+    somAtivado = prefs.getBool('somAtivado') ?? true;
+    vibracaoAtivada = prefs.getBool('vibracaoAtivada') ?? true;
+    leituraContinua = prefs.getBool('leituraContinua') ?? false;
+    modoEscuro = prefs.getBool('modoEscuro') ?? false;
+
+    // Avisa o app inteiro (especialmente o main.dart para o tema) que os dados chegaram.
+    notifyListeners();
+  }
+
+  // --- MÉTODOS DE TOGGLE (Alterar e Salvar) ---
+  // Cada um desses métodos faz 3 coisas:
+  // 1. Atualiza a variável na memória.
+  // 2. Avisa a tela para mudar o switch visualmente (notifyListeners).
+  // 3. Salva no disco (SharedPreferences) para lembrar depois.
+
+  void toggleSom(bool valor) async {
     somAtivado = valor;
     notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    prefs.setBool('somAtivado', valor);
   }
 
-  void toggleVibracao(bool valor) {
+  void toggleVibracao(bool valor) async {
     vibracaoAtivada = valor;
     notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    prefs.setBool('vibracaoAtivada', valor);
   }
 
-  void toggleLeituraContinua(bool valor) {
+  void toggleLeituraContinua(bool valor) async {
     leituraContinua = valor;
     notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    prefs.setBool('leituraContinua', valor);
   }
 
-  void toggleModoEscuro(bool valor) {
+  void toggleModoEscuro(bool valor) async {
     modoEscuro = valor;
     notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    prefs.setBool('modoEscuro', valor);
   }
 
-  // --- AUTENTICAÇÃO ---
-  // Realiza o login através da API. Em caso de sucesso, já busca as notas pendentes.
+  // --- LÓGICA DE NEGÓCIO (LOGIN/API) ---
+
   Future<bool> login(String email, String password) async {
     try {
+      // Tenta logar na API
       _usuarioLogado = await _api.login(email, password);
-      await buscarNovasNotas(); // Sincroniza dados logo após o acesso.
-      notifyListeners();
+      // Se der certo, já puxa as notas pendentes
+      await buscarNovasNotas();
+      notifyListeners(); // Atualiza a tela para sair do loading e ir pra Home
       return true;
     } catch (e) {
-      debugPrint(
-          "Erro login: $e"); // Log de erro visível apenas no console de desenvolvimento.
+      debugPrint("Erro login: $e");
       return false;
     }
   }
 
-  // Limpa o estado global ao sair do aplicativo.
   void logout() {
     _usuarioLogado = null;
     _notasFiscais = [];
+    // Nota: Não limpamos as preferências (tema, som) no logout,
+    // pois é chato pro usuário ter que configurar de novo.
     notifyListeners();
   }
 
-  // --- GERENCIAMENTO DE DADOS ---
-  // Busca a lista de notas fiscais usando o token de autenticação do usuário.
   Future<void> buscarNovasNotas() async {
     if (_usuarioLogado == null) return;
     try {
       _notasFiscais = await _api.getNotas(_usuarioLogado!.token);
-      notifyListeners();
+      notifyListeners(); // Atualiza a lista na Home
     } catch (e) {
       debugPrint("Erro ao buscar notas: $e");
     }
   }
 
-  // Define qual nota será visualizada na tela de conferência.
+  // Define qual nota o usuário clicou para conferir
   void selecionarNota(NotaFiscal nota) {
     _notaSelecionada = nota;
-    // Se a nota estiver 'pendente', altera o status localmente para 'conferindo'.
+    // Se a nota estava "Pendente", muda visualmente para "Conferindo" (amarelo)
     if (_notaSelecionada!.status == StatusNF.pendente) {
       _notaSelecionada!.status = StatusNF.conferindo;
     }
     notifyListeners();
   }
 
-  // Busca um item específico dentro da nota selecionada através do código de barras.
+  // Helper para encontrar um produto pelo código de barras
   ItemNota? validarProduto(String codigoLido) {
     if (_notaSelecionada == null) return null;
     try {
+      // Procura na lista de itens da nota selecionada
       return _notaSelecionada!.itens
           .firstWhere((i) => i.codigoBarras == codigoLido);
     } catch (e) {
-      return null; // Retorna null caso o código bipado não pertença à nota.
+      return null; // Retorna null se o produto não estiver na nota
     }
   }
 
-  // --- LÓGICA DE CONFERÊNCIA E INTEGRIDADE ---
-  // Valida e incrementa a quantidade conferida de um produto.
-  // Retorna uma mensagem de erro em String ou 'null' em caso de sucesso.
+  // --- CORE DA CONFERÊNCIA ---
+  // Tenta adicionar qtd ao produto. Retorna String com erro ou null se sucesso.
   String? adicionarQuantidade(String codigoBarras, int qtd) {
     if (_notaSelecionada == null) return "Nenhuma nota selecionada.";
 
@@ -117,27 +146,27 @@ class ConferenciaProvider with ChangeNotifier {
       final item = _notaSelecionada!.itens
           .firstWhere((i) => i.codigoBarras == codigoBarras);
 
-      // REGRA DE SEGURANÇA: Bloqueia a entrada de quantidades superiores ao esperado.
+      // REGRA DE NEGÓCIO: Validação de excesso
       if (item.qtdConferida + qtd > item.qtdEsperada) {
         return "Erro: Quantidade excede o total esperado! (Máx: ${item.qtdEsperada})";
       }
 
-      // Incrementa a quantidade conferida localmente.
+      // Adiciona a quantidade
       item.qtdConferida += qtd;
 
-      // Verifica se todos os itens foram conferidos para mudar o status da nota.
+      // Verifica se a nota inteira foi finalizada (todos os itens completos)
       if (_notaSelecionada!.completa) {
         _notaSelecionada!.status = StatusNF.concluido;
       }
 
-      notifyListeners();
-      return null; // Sucesso na operação.
+      notifyListeners(); // Atualiza a barra de progresso e a lista na tela
+      return null; // Null significa "Sucesso, sem erro"
     } catch (e) {
       return "Produto não encontrado na lista.";
     }
   }
 
-  // Envia os dados finais da conferência para o backend.
+  // Envia os dados para o servidor Node.js
   Future<void> finalizarConferencia() async {
     if (_notaSelecionada == null || _usuarioLogado == null) return;
 
@@ -146,10 +175,10 @@ class ConferenciaProvider with ChangeNotifier {
           _usuarioLogado!.token, _notaSelecionada!);
 
       if (sucesso) {
-        // Se a API confirmar o recebimento, remove a nota da lista local.
+        // Remove a nota da lista local, pois ela não está mais "pendente"
         _notasFiscais.removeWhere((n) => n.id == _notaSelecionada!.id);
         _notaSelecionada = null;
-        notifyListeners();
+        notifyListeners(); // Atualiza a Home (a nota some da lista)
       } else {
         debugPrint("Erro ao enviar conferência: Falha na API");
       }
