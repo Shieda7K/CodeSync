@@ -8,8 +8,8 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Consumer: "Escuta" o provider. Sempre que notifyListeners() é chamado lá,
-    // este builder roda de novo para atualizar a tela (ex: mudar switch de som).
+    // Consumer: Ouve o Provider. Sempre que um interruptor (Switch) for clicado,
+    // o Provider notificará esta tela para redesenhar o estado visual correto.
     return Consumer<ConferenciaProvider>(
       builder: (context, provider, child) {
         final user = provider.usuarioLogado;
@@ -18,15 +18,15 @@ class SettingsScreen extends StatelessWidget {
           appBar: AppBar(title: const Text("Configurações")),
           body: ListView(
             children: [
-              // --- PERFIL DO USUÁRIO ---
-              // Widget pronto do Flutter que cria um cabeçalho bonito de perfil
+              // --- SEÇÃO: PERFIL DO USUÁRIO ---
+              // Exibe as informações de quem está operando o coletor.
               UserAccountsDrawerHeader(
                 decoration:
                     BoxDecoration(color: user?.themeColor ?? Colors.grey),
                 accountName: Text(user?.name ?? "Usuário",
                     style: const TextStyle(
                         color: Colors.white, fontWeight: FontWeight.bold)),
-                accountEmail: Text(user?.email ?? "email@empresa.com",
+                accountEmail: Text(user?.email ?? "",
                     style: const TextStyle(color: Colors.white70)),
                 currentAccountPicture: CircleAvatar(
                   backgroundColor: Colors.white,
@@ -35,20 +35,18 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
 
-              // --- SEÇÃO SCANNER ---
+              // --- SEÇÃO: SCANNER ---
+              // Configurações de feedback do hardware durante a conferência.
               const Padding(
                 padding: EdgeInsets.all(16.0),
                 child: Text("SCANNER",
                     style: TextStyle(
                         fontWeight: FontWeight.bold, color: Colors.grey)),
               ),
-
-              // SwitchListTile: Combina um Texto, um Ícone e um Switch numa linha só
               SwitchListTile(
                 title: const Text("Som de Confirmação"),
                 value: provider.somAtivado,
                 secondary: const Icon(Icons.volume_up),
-                // Chama o método do provider para salvar a configuração
                 onChanged: (val) => provider.toggleSom(val),
               ),
               SwitchListTile(
@@ -57,23 +55,11 @@ class SettingsScreen extends StatelessWidget {
                 secondary: const Icon(Icons.vibration),
                 onChanged: (val) => provider.toggleVibracao(val),
               ),
-              SwitchListTile(
-                title: const Text("Leitura Contínua"),
-                subtitle: const Text(
-                    "Adiciona 1 item automaticamente sem abrir popup"),
-                value: provider.leituraContinua,
-                secondary: const Icon(Icons.playlist_add_check),
-
-                // --- CORREÇÃO AQUI ---
-                // Substituído activeColor (depreciado) por activeThumbColor
-                activeThumbColor: Colors.orange,
-
-                onChanged: (val) => provider.toggleLeituraContinua(val),
-              ),
 
               const Divider(),
 
-              // --- SEÇÃO INTERFACE ---
+              // --- SEÇÃO: INTERFACE ---
+              // Opções de acessibilidade visual.
               const Padding(
                 padding: EdgeInsets.all(16.0),
                 child: Text("INTERFACE",
@@ -84,24 +70,41 @@ class SettingsScreen extends StatelessWidget {
                 title: const Text("Modo Escuro"),
                 value: provider.modoEscuro,
                 secondary: const Icon(Icons.dark_mode),
+                // Essa alteração reflete em todo o app via MaterialApp no main.dart.
                 onChanged: (val) => provider.toggleModoEscuro(val),
               ),
 
               const Divider(),
 
-              // --- AÇÕES GERAIS ---
+              // --- SEÇÃO: AJUDA ---
+              // Guia rápido para reduzir erros operacionais.
+              const Padding(
+                padding: EdgeInsets.all(16.0),
+                child: Text("AJUDA",
+                    style: TextStyle(
+                        fontWeight: FontWeight.bold, color: Colors.grey)),
+              ),
+              ListTile(
+                leading: const Icon(Icons.help_outline, color: Colors.blue),
+                title: const Text("Como usar o App"),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => _mostrarAjuda(context),
+              ),
+
+              const Divider(),
+
+              // --- SEÇÃO: AÇÕES GERAIS ---
               ListTile(
                 leading: const Icon(Icons.sync),
                 title: const Text("Sincronizar Dados"),
                 onTap: () async {
-                  // Feedback visual imediato
+                  // Feedback imediato de processamento.
                   ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text("Sincronizando...")));
 
-                  // Chama a função assíncrona do provider
+                  // Força uma nova busca de notas no backend Node.js.
                   await provider.buscarNovasNotas();
 
-                  // Feedback de conclusão (verifica se o widget ainda existe montado)
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                         content: Text("Sincronização concluída!"),
@@ -112,7 +115,7 @@ class SettingsScreen extends StatelessWidget {
 
               const SizedBox(height: 30),
 
-              // --- BOTÃO DE LOGOUT ---
+              // --- BOTÃO: SAIR (LOGOUT) ---
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: OutlinedButton.icon(
@@ -122,8 +125,8 @@ class SettingsScreen extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: Colors.red)),
                   onPressed: () {
-                    provider.logout();
-                    // Remove todas as telas anteriores da pilha e vai pro Login
+                    provider.logout(); // Limpa dados sensíveis da memória.
+                    // Limpa a pilha de navegação e volta para a tela de Login.
                     Navigator.of(context).pushAndRemoveUntil(
                         MaterialPageRoute(
                             builder: (context) => const LoginScreen()),
@@ -131,10 +134,61 @@ class SettingsScreen extends StatelessWidget {
                   },
                 ),
               ),
+              const SizedBox(height: 30),
             ],
           ),
         );
       },
+    );
+  }
+
+  // --- POPUP DE AJUDA ---
+  // Um resumo estratégico para o conferente entender o fluxo do WMS.
+  void _mostrarAjuda(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.school, color: Colors.blue),
+            SizedBox(width: 10),
+            Text("Guia Rápido"),
+          ],
+        ),
+        content: const SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text("1. Notas Pendentes",
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                  "Visualize e escolha uma nota fiscal para iniciar a conferência."),
+              SizedBox(height: 10),
+              Text("2. Conferência",
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                  "Use o botão de escaneamento para validar os itens físicos contra o sistema."),
+              SizedBox(height: 10),
+              Text("3. Modos de Leitura",
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                  "Alterne entre o Modo Rápido (bip direto) ou Modo Conferência (digitar quantidade) diretamente na tela da câmera."),
+              SizedBox(height: 10),
+              Text("4. Finalização",
+                  style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                  "Ao atingir 100%, finalize para sincronizar o estoque com o ERP."),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text("ENTENDI"),
+          ),
+        ],
+      ),
     );
   }
 }

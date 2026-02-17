@@ -8,14 +8,15 @@ class ConferenciaScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Acessa o estado global da conferência
+    // Acessa o estado global para obter a nota que foi selecionada na tela anterior.
     final provider = Provider.of<ConferenciaProvider>(context);
     final nota = provider.notaSelecionada;
 
-    // Detecta se o tema do celular/app está escuro para ajustar cores manualmente
+    // Identifica se o sistema está em modo escuro para aplicar contrastes manuais em cores.
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    // Se não houver nota selecionada (erro ou delay), mostra loading
+    // --- SEGURANÇA ---
+    // Caso a nota seja nula (por erro de estado ou reinício inesperado), exibe um loading centralizado.
     if (nota == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
@@ -24,11 +25,13 @@ class ConferenciaScreen extends StatelessWidget {
       appBar: AppBar(title: Text("Conferência NF ${nota.numero}")),
       body: Column(
         children: [
-          // --- CABEÇALHO DA NOTA ---
+          // --- CABEÇALHO DE INFORMAÇÕES ---
+          // Exibe o fornecedor, transportadora e a barra de progresso geral da nota.
           Container(
             padding: const EdgeInsets.all(16),
-            // Ajusta o fundo do cabeçalho dependendo do tema
-            color: isDark ? Colors.grey[900] : Colors.grey[100],
+            color: isDark
+                ? Colors.grey[900]
+                : Colors.grey[100], // Fundo adaptável ao tema.
             width: double.infinity,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -38,15 +41,14 @@ class ConferenciaScreen extends StatelessWidget {
                 Text("Transportadora: ${nota.transportadora}"),
                 const SizedBox(height: 5),
 
-                // --- BARRA DE PROGRESSO ---
+                // BARRA DE PROGRESSO
                 LinearProgressIndicator(
-                  // Calcula a porcentagem (ex: 5/10 = 0.5 ou 50%)
-                  // Evita divisão por zero
+                  // Calcula o progresso dividindo itens lidos pelo total esperado.
                   value: nota.totalItens == 0
                       ? 0
                       : nota.itensConferidos / nota.totalItens,
                   backgroundColor: isDark ? Colors.grey[700] : Colors.grey[300],
-                  // Se completou tudo fica verde, senão azul
+                  // Se a conferência terminou, a barra fica verde; caso contrário, azul.
                   valueColor: AlwaysStoppedAnimation<Color>(
                       nota.completa ? Colors.green : Colors.blue),
                 ),
@@ -56,31 +58,28 @@ class ConferenciaScreen extends StatelessWidget {
             ),
           ),
 
-          // --- LISTA DE PRODUTOS ---
+          // --- LISTAGEM DE ITENS (CORPO) ---
           Expanded(
             child: ListView.builder(
               itemCount: nota.itens.length,
               itemBuilder: (ctx, i) {
                 final item = nota.itens[i];
 
-                // LÓGICA DE CORES DA LISTA (Visual Feedback)
+                // Lógica visual: Se o item está completo, o card ganha um fundo verde suave.
                 Color? cardColor;
                 if (item.estaCompleto) {
-                  // --- CORREÇÃO AQUI ---
-                  // Substituímos .withOpacity(0.2) por .withValues(alpha: 0.2)
                   cardColor = isDark
-                      ? Colors.green.withValues(alpha: 0.2)
+                      ? Colors.green.withValues(
+                          alpha: 0.2) // Nova sintaxe de transparência.
                       : Colors.green[50];
                 } else {
-                  // Se não completou, usa cor padrão (null usa a do CardTheme) ou branco
                   cardColor = isDark ? null : Colors.white;
                 }
 
-                // Define cores dos badges (contadores) para garantir contraste
+                // Cores do Badge lateral (indicador numérico).
                 Color badgeColor = item.estaCompleto
                     ? Colors.green
                     : (isDark ? Colors.grey[700]! : Colors.grey[300]!);
-
                 Color badgeTextColor = item.estaCompleto
                     ? Colors.white
                     : (isDark ? Colors.white : Colors.black);
@@ -92,23 +91,22 @@ class ConferenciaScreen extends StatelessWidget {
                   child: ListTile(
                     title: Text(item.nomeProduto,
                         style: TextStyle(
-                            // Risca o texto se o item já foi totalmente conferido
+                            // Se o item está completo, risca o nome para indicar conferência finalizada.
                             decoration: item.estaCompleto
                                 ? TextDecoration.lineThrough
                                 : null)),
                     subtitle: Text("SKU: ${item.codigoBarras}"),
-                    // Badge lateral mostrando "Qtd Lida / Qtd Total"
+
+                    // Mostra o contador de "Bipados / Esperados" em uma caixa arredondada.
                     trailing: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: badgeColor,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        "${item.qtdConferida} / ${item.qtdEsperada}",
-                        style: TextStyle(
-                            fontWeight: FontWeight.bold, color: badgeTextColor),
-                      ),
+                          color: badgeColor,
+                          borderRadius: BorderRadius.circular(8)),
+                      child: Text("${item.qtdConferida} / ${item.qtdEsperada}",
+                          style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: badgeTextColor)),
                     ),
                   ),
                 );
@@ -116,15 +114,15 @@ class ConferenciaScreen extends StatelessWidget {
             ),
           ),
 
-          // --- RODAPÉ (BOTÃO DE AÇÃO) ---
+          // --- RODAPÉ DE AÇÃO ---
           Padding(
             padding: const EdgeInsets.all(16.0),
             child: SizedBox(
               width: double.infinity,
               height: 50,
-              // Alterna o botão dinamicamente:
-              // Se a nota está completa -> Botão Verde de Finalizar
-              // Se falta item -> Botão Padrão de Escanear
+              // LÓGICA DO BOTÃO:
+              // Se a nota está 100% conferida, mostra o botão verde de "FINALIZAR".
+              // Caso contrário, mostra o botão azul de abrir o "SCANNER".
               child: nota.completa
                   ? ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
@@ -133,14 +131,32 @@ class ConferenciaScreen extends StatelessWidget {
                       label: const Text("FINALIZAR E ATUALIZAR ESTOQUE",
                           style: TextStyle(color: Colors.white)),
                       onPressed: () {
-                        mostrarAlerta(context, provider);
+                        // Exibe confirmação de sucesso antes de enviar à API.
+                        showDialog(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                                  title: const Text("Sucesso"),
+                                  content: const Text(
+                                      "Nota finalizada! Estoque atualizado no ERP."),
+                                  actions: [
+                                    TextButton(
+                                        onPressed: () {
+                                          provider
+                                              .finalizarConferencia(); // Chama a API e limpa estado.
+                                          Navigator.pop(ctx); // Fecha popup.
+                                          Navigator.pop(
+                                              context); // Volta à Home.
+                                        },
+                                        child: const Text("OK"))
+                                  ],
+                                ));
                       },
                     )
                   : ElevatedButton.icon(
                       icon: const Icon(Icons.qr_code_scanner),
                       label: const Text("ESCANEAR PRODUTOS"),
                       onPressed: () {
-                        // Navega para a tela da Câmera
+                        // Navega para a tela da câmera.
                         Navigator.push(
                             context,
                             MaterialPageRoute(
@@ -152,27 +168,5 @@ class ConferenciaScreen extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  // Exibe popup de sucesso ao finalizar
-  void mostrarAlerta(BuildContext context, ConferenciaProvider provider) {
-    showDialog(
-        context: context,
-        builder: (ctx) => AlertDialog(
-              title: const Text("Sucesso"),
-              content:
-                  const Text("Nota finalizada! Estoque atualizado no ERP."),
-              actions: [
-                TextButton(
-                    onPressed: () {
-                      provider
-                          .finalizarConferencia(); // Limpa estado no Provider
-                      Navigator.pop(ctx); // Fecha o Alerta
-                      Navigator.pop(
-                          context); // Volta para a tela anterior (Home)
-                    },
-                    child: const Text("OK"))
-              ],
-            ));
   }
 }

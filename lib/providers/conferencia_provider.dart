@@ -1,31 +1,37 @@
 import 'package:flutter/material.dart';
 import '../models/nota_fiscal.dart';
+import '../services/api_service.dart';
 
-// O ChangeNotifier permite que outras partes do app "escutem" alterações nesta classe.
-// É a base do gerenciamento de estado simples no Flutter.
+// A classe utiliza o mixin 'with ChangeNotifier' para permitir que widgets
+// se inscrevam e escutem notificações de mudanças através do comando 'notifyListeners()'.
 class ConferenciaProvider with ChangeNotifier {
-  // --- ESTADO (DADOS) ---
-  User? _usuarioLogado; // Guarda o usuário atual (ou null se deslogado)
-  List<NotaFiscal> _notasFiscais = []; // Lista das notas a serem conferidas
-  NotaFiscal?
-      _notaSelecionada; // A nota que o usuário está conferindo no momento
+  // Instância do serviço que realiza as chamadas HTTP para o seu backend Node.js.
+  final ApiService _api = ApiService();
 
-  // --- CONFIGURAÇÕES DE PREFERÊNCIA DO USUÁRIO ---
-  // Variáveis para controlar o comportamento da UI/Hardware
+  // --- ESTADO PRIVADO ---
+  // Variáveis prefixadas com '_' são privadas para evitar modificações externas sem controle.
+  User?
+      _usuarioLogado; // Armazena os dados do usuário e o token JWT após o login.
+  List<NotaFiscal> _notasFiscais = []; // Lista de notas vindas do servidor.
+  NotaFiscal?
+      _notaSelecionada; // A nota fiscal que está sendo conferida no momento.
+
+  // --- PREFERÊNCIAS DO USUÁRIO ---
+  // Configurações de hardware e interface que persistem durante a sessão.
   bool somAtivado = true;
   bool vibracaoAtivada = true;
-  bool leituraContinua = false; // Se true, o scanner não fecha após ler um item
-  bool modoEscuro = false; // Controle de tema Dark/Light
+  bool leituraContinua =
+      false; // Define se o scanner bipa sucessivamente ou abre popups.
+  bool modoEscuro = false;
 
   // --- GETTERS ---
-  // Expõem os dados privados (_) para serem lidos de fora, mas não modificados diretamente
+  // Fornecem acesso apenas de leitura para as variáveis privadas.
   User? get usuarioLogado => _usuarioLogado;
   List<NotaFiscal> get notasFiscais => _notasFiscais;
   NotaFiscal? get notaSelecionada => _notaSelecionada;
 
-  // --- MÉTODOS DE CONFIGURAÇÃO (ACTIONS) ---
-  // Cada método altera uma variável e chama notifyListeners() para atualizar a tela
-
+  // --- MÉTODOS DE ALTERAÇÃO DE PREFERÊNCIAS ---
+  // Cada método altera o valor e notifica os widgets ouvintes para redesenharem.
   void toggleSom(bool valor) {
     somAtivado = valor;
     notifyListeners();
@@ -46,149 +52,109 @@ class ConferenciaProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  // --- DADOS MOCKADOS (FALSOS) ---
-  // Lista estática para simular um banco de dados de usuários
-  final List<User> _usersMock = [
-    User(
-        name: "Pedro System",
-        email: "admin@prodsync.com",
-        password: "123",
-        company: "Indústria Metal A",
-        erpType: "PRODSYNC",
-        themeColor: Colors.blue),
-    User(
-        name: "Sora Varejo",
-        email: "admin@bling.com",
-        password: "123",
-        company: "Comércio Tech B",
-        erpType: "BLING",
-        themeColor: Colors.green),
-  ];
-
   // --- AUTENTICAÇÃO ---
-
-  // Simula uma requisição de API com delay de 1 segundo
+  // Realiza o login através da API. Em caso de sucesso, já busca as notas pendentes.
   Future<bool> login(String email, String password) async {
-    await Future.delayed(const Duration(seconds: 1));
     try {
-      // Busca na lista mockada se o usuário existe
-      _usuarioLogado = _usersMock
-          .firstWhere((u) => u.email == email && u.password == password);
-
-      // Se achou, carrega os dados iniciais do app
-      _carregarNotasIniciais();
-      notifyListeners(); // Avisa a tela de Login que deu certo e muda para Home
+      _usuarioLogado = await _api.login(email, password);
+      await buscarNovasNotas(); // Sincroniza dados logo após o acesso.
+      notifyListeners();
       return true;
     } catch (e) {
-      return false; // Usuário não encontrado
+      debugPrint(
+          "Erro login: $e"); // Log de erro visível apenas no console de desenvolvimento.
+      return false;
     }
   }
 
-  // Limpa os dados para sair do app
+  // Limpa o estado global ao sair do aplicativo.
   void logout() {
     _usuarioLogado = null;
     _notasFiscais = [];
     notifyListeners();
   }
 
-  // --- GERENCIAMENTO DE NOTAS FISCAIS ---
-
-  // Cria dados falsos iniciais para popular a lista ao logar
-  void _carregarNotasIniciais() {
-    _notasFiscais = [
-      NotaFiscal(
-        id: "1",
-        numero: "001.002.333",
-        fornecedor: "Aços & Metais Ltda",
-        transportadora: "TransRapido",
-        data: DateTime.now(),
-        itens: [
-          ItemNota(
-              codigoBarras: "789100",
-              nomeProduto: "Chapa Inox",
-              qtdEsperada: 10),
-          ItemNota(
-              codigoBarras: "789200",
-              nomeProduto: "Parafuso M4",
-              qtdEsperada: 500),
-        ],
-      )
-    ];
-  }
-
-  // Simula o ato de "puxar da API" ou "sincronizar" novas notas
+  // --- GERENCIAMENTO DE DADOS ---
+  // Busca a lista de notas fiscais usando o token de autenticação do usuário.
   Future<void> buscarNovasNotas() async {
-    await Future.delayed(const Duration(seconds: 2)); // Delay visual
-
-    // Cria uma nova nota
-    final novaNota = NotaFiscal(
-      id: "2",
-      numero: "001.999.888",
-      fornecedor: "Eletrônicos S.A.",
-      transportadora: "LogBrasil",
-      data: DateTime.now(),
-      status: StatusNF.pendente,
-      itens: [
-        ItemNota(
-            codigoBarras: "789300", nomeProduto: "Fone QCY", qtdEsperada: 20)
-      ],
-    );
-
-    // Só adiciona se ela já não existir na lista (evita duplicatas)
-    if (!_notasFiscais.any((n) => n.id == novaNota.id)) {
-      _notasFiscais.add(novaNota);
+    if (_usuarioLogado == null) return;
+    try {
+      _notasFiscais = await _api.getNotas(_usuarioLogado!.token);
       notifyListeners();
+    } catch (e) {
+      debugPrint("Erro ao buscar notas: $e");
     }
   }
 
-  // Define qual nota o usuário clicou para conferir
+  // Define qual nota será visualizada na tela de conferência.
   void selecionarNota(NotaFiscal nota) {
     _notaSelecionada = nota;
-    // Se a nota estava "pendente", muda para "conferindo" automaticamente
+    // Se a nota estiver 'pendente', altera o status localmente para 'conferindo'.
     if (_notaSelecionada!.status == StatusNF.pendente) {
       _notaSelecionada!.status = StatusNF.conferindo;
     }
     notifyListeners();
   }
 
-  // --- LÓGICA DE CONFERÊNCIA (SCANNER) ---
-
-  // Verifica se o código de barras lido existe dentro da nota selecionada
+  // Busca um item específico dentro da nota selecionada através do código de barras.
   ItemNota? validarProduto(String codigoLido) {
     if (_notaSelecionada == null) return null;
     try {
       return _notaSelecionada!.itens
           .firstWhere((i) => i.codigoBarras == codigoLido);
     } catch (e) {
-      return null; // Retorna null se o produto não estiver na nota (Erro de leitura)
+      return null; // Retorna null caso o código bipado não pertença à nota.
     }
   }
 
-  // Incrementa a quantidade conferida de um item específico
-  void adicionarQuantidade(String codigoBarras, int qtd) {
-    if (_notaSelecionada == null) return;
+  // --- LÓGICA DE CONFERÊNCIA E INTEGRIDADE ---
+  // Valida e incrementa a quantidade conferida de um produto.
+  // Retorna uma mensagem de erro em String ou 'null' em caso de sucesso.
+  String? adicionarQuantidade(String codigoBarras, int qtd) {
+    if (_notaSelecionada == null) return "Nenhuma nota selecionada.";
 
-    // Encontra o item
-    final item = _notaSelecionada!.itens
-        .firstWhere((i) => i.codigoBarras == codigoBarras);
+    try {
+      final item = _notaSelecionada!.itens
+          .firstWhere((i) => i.codigoBarras == codigoBarras);
 
-    // Soma a quantidade
-    item.qtdConferida += qtd;
+      // REGRA DE SEGURANÇA: Bloqueia a entrada de quantidades superiores ao esperado.
+      if (item.qtdConferida + qtd > item.qtdEsperada) {
+        return "Erro: Quantidade excede o total esperado! (Máx: ${item.qtdEsperada})";
+      }
 
-    // --- CORREÇÃO AQUI ---
-    // Verifica se todos os itens da nota foram conferidos (regra de negócio da Model)
-    // Adicionamos as chaves { } para corrigir o linter
-    if (_notaSelecionada!.completa) {
-      _notaSelecionada!.status = StatusNF.concluido;
+      // Incrementa a quantidade conferida localmente.
+      item.qtdConferida += qtd;
+
+      // Verifica se todos os itens foram conferidos para mudar o status da nota.
+      if (_notaSelecionada!.completa) {
+        _notaSelecionada!.status = StatusNF.concluido;
+      }
+
+      notifyListeners();
+      return null; // Sucesso na operação.
+    } catch (e) {
+      return "Produto não encontrado na lista.";
     }
-
-    notifyListeners(); // Atualiza a barra de progresso na tela
   }
 
-  // Finaliza o processo, limpando a nota selecionada e voltando para a lista
+  // Envia os dados finais da conferência para o backend.
   Future<void> finalizarConferencia() async {
-    await Future.delayed(const Duration(seconds: 1));
-    _notaSelecionada = null;
-    notifyListeners();
+    if (_notaSelecionada == null || _usuarioLogado == null) return;
+
+    try {
+      bool sucesso = await _api.enviarConferencia(
+          _usuarioLogado!.token, _notaSelecionada!);
+
+      if (sucesso) {
+        // Se a API confirmar o recebimento, remove a nota da lista local.
+        _notasFiscais.removeWhere((n) => n.id == _notaSelecionada!.id);
+        _notaSelecionada = null;
+        notifyListeners();
+      } else {
+        debugPrint("Erro ao enviar conferência: Falha na API");
+      }
+    } catch (e) {
+      debugPrint("Erro de rede: $e");
+    }
   }
 }

@@ -1,9 +1,10 @@
-import 'dart:async'; // Para usar o Future.delayed (pausas de tempo)
+import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:mobile_scanner/mobile_scanner.dart'; // Biblioteca da Câmera
-import 'package:provider/provider.dart'; // Gerenciamento de Estado
-import 'package:vibration/vibration.dart'; // Feedback Tátil
-import '../providers/conferencia_provider.dart'; // Lógica de Negócio
+import 'package:flutter/services.dart';
+import 'package:mobile_scanner/mobile_scanner.dart'; // Biblioteca para controle da câmera e leitura de códigos.
+import 'package:provider/provider.dart';
+import 'package:vibration/vibration.dart'; // Fornece feedback tátil (vibrar) ao bipar.
+import '../providers/conferencia_provider.dart';
 import '../models/nota_fiscal.dart';
 
 class ScannerPage extends StatefulWidget {
@@ -14,103 +15,106 @@ class ScannerPage extends StatefulWidget {
 }
 
 class _ScannerPageState extends State<ScannerPage> {
-  // CONFIGURAÇÃO DO CONTROLADOR DA CÂMERA
-  // DetectionSpeed.noDuplicates: Evita que a câmera leia o mesmo código
-  // 30 vezes por segundo. Ela espera o código sair da tela para ler de novo.
+  // Controlador da câmera: configurado para não processar códigos duplicados instantaneamente.
   final MobileScannerController controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
 
-  // Variável de controle para impedir múltiplas leituras simultâneas
+  // Variável de controle para evitar que o app processe vários bips ao mesmo tempo.
   bool _bloqueado = false;
 
-  // Limpeza de memória: Desliga a câmera quando a tela é fechada
   @override
   void dispose() {
-    controller.dispose();
+    controller.dispose(); // Libera os recursos da câmera ao fechar a tela.
     super.dispose();
   }
 
-  // --- FUNÇÃO CHAMADA QUANDO UM CÓDIGO É LIDO ---
+  // --- LÓGICA DE DETECÇÃO ---
   void _onDetect(BarcodeCapture capture) async {
-    // 1. Se já estamos processando, ignora novas leituras
-    if (_bloqueado) return;
+    if (_bloqueado)
+      return; // Se já estiver processando um código, ignora a leitura atual.
 
     final List<Barcode> barcodes = capture.barcodes;
-    if (barcodes.isEmpty) return; // Se não leu nada, sai
+    if (barcodes.isEmpty) return;
 
-    final codigo = barcodes.first.rawValue; // Pega o texto do código
+    final codigo =
+        barcodes.first.rawValue; // Pega o valor em texto do código de barras.
     if (codigo == null) return;
 
-    // 2. Trava a leitura para processar este item
-    setState(() => _bloqueado = true);
+    setState(() =>
+        _bloqueado = true); // Bloqueia novas leituras durante o processamento.
 
-    // Acessa o banco de dados (Provider) sem reconstruir a tela
     final provider = Provider.of<ConferenciaProvider>(context, listen: false);
 
-    // 3. Feedback Tátil (Vibração)
+    // Feedback tátil: vibra o celular se a configuração estiver ativa no app.
     if (provider.vibracaoAtivada) {
-      // Verifica se o celular tem motor de vibração
       if (await Vibration.hasVibrator()) {
-        Vibration.vibrate(duration: 100); // Treme por 0.1s
+        Vibration.vibrate(duration: 100);
       }
     }
 
-    // Verifica se a tela ainda existe (evita erro se o usuário saiu rápido)
     if (!mounted) return;
 
-    // 4. Verifica se o produto existe na Nota Fiscal
+    // Valida se o código bipado pertence à Nota Fiscal selecionada.
     final item = provider.validarProduto(codigo);
 
     if (item != null) {
-      // --- CENÁRIO A: LEITURA RÁPIDA (Contínua) ---
       if (provider.leituraContinua) {
-        provider.adicionarQuantidade(item.codigoBarras, 1);
+        // --- MODO RÁPIDO (LEITURA CONTÍNUA) ---
+        // Adiciona 1 unidade automaticamente e mostra um aviso rápido (SnackBar).
+        String? erro = provider.adicionarQuantidade(item.codigoBarras, 1);
 
-        // Mostra mensagem verde rápida no rodapé
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text("+1 ${item.nomeProduto}"),
-          backgroundColor: Colors.green,
-          duration: const Duration(milliseconds: 800),
-        ));
+        if (erro == null) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text("+1 ${item.nomeProduto}"),
+            backgroundColor: Colors.green,
+            duration: const Duration(milliseconds: 800),
+          ));
+        } else {
+          // Exibe erro caso a quantidade máxima já tenha sido atingida.
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(erro),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 2),
+          ));
+        }
 
-        // Espera 1 segundo antes de liberar para o próximo código
+        // Aguarda 1 segundo antes de liberar o scanner para o próximo bip.
         await Future.delayed(const Duration(milliseconds: 1000));
         if (mounted) setState(() => _bloqueado = false);
-      }
-      // --- CENÁRIO B: LEITURA DETALHADA (Popup) ---
-      else {
-        await controller.stop(); // Pausa a câmera (economiza bateria)
+      } else {
+        // --- MODO POPUP (CONFERÊNCIA MANUAL) ---
+        await controller
+            .stop(); // Pausa a câmera para o usuário digitar com calma.
         if (!mounted) return;
 
-        // Abre a janelinha para digitar quantidade
         await _mostrarPopupQuantidade(context, provider, item);
 
-        await controller.start(); // Retoma a câmera ao fechar o popup
+        await controller.start(); // Retoma a câmera após fechar o popup.
         if (mounted) setState(() => _bloqueado = false);
       }
     } else {
-      // --- ERRO: PRODUTO NÃO ENCONTRADO ---
+      // ERRO: O produto bipado não consta na nota.
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text("Produto não pertence à nota!"),
           backgroundColor: Colors.red,
         ),
       );
-      // Dá 2 segundos para o usuário ler o erro antes de liberar de novo
       await Future.delayed(const Duration(seconds: 2));
       if (mounted) setState(() => _bloqueado = false);
     }
   }
 
-  // --- UI DO POPUP DE QUANTIDADE ---
+  // --- POPUP DE QUANTIDADE ---
   Future<void> _mostrarPopupQuantidade(
       BuildContext context, ConferenciaProvider provider, ItemNota item) async {
     final qtdController = TextEditingController(text: "1");
 
     await showDialog(
       context: context,
-      barrierDismissible: false, // Obriga a clicar nos botões
+      barrierDismissible:
+          false, // Impede fechar ao clicar fora, forçando a ação nos botões.
       builder: (ctx) {
         return AlertDialog(
           title: Text(item.nomeProduto),
@@ -122,8 +126,10 @@ class _ScannerPageState extends State<ScannerPage> {
               const SizedBox(height: 10),
               TextField(
                 controller: qtdController,
-                keyboardType: TextInputType.number,
-                autofocus: true, // Já abre o teclado numérico
+                keyboardType: TextInputType.number, // Abre o teclado numérico.
+                autofocus: true,
+                // Sanitização: impede a entrada de qualquer caractere que não seja número.
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(
                   labelText: "Quantidade",
                   border: OutlineInputBorder(),
@@ -141,8 +147,15 @@ class _ScannerPageState extends State<ScannerPage> {
               onPressed: () {
                 int? qtd = int.tryParse(qtdController.text);
                 if (qtd != null && qtd > 0) {
-                  provider.adicionarQuantidade(item.codigoBarras, qtd);
-                  Navigator.pop(ctx);
+                  // Tenta adicionar a quantidade e valida contra o limite da nota.
+                  String? erro =
+                      provider.adicionarQuantidade(item.codigoBarras, qtd);
+                  if (erro == null) {
+                    Navigator.pop(ctx);
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(erro), backgroundColor: Colors.red));
+                  }
                 }
               },
               child: const Text("CONFIRMAR"),
@@ -153,62 +166,57 @@ class _ScannerPageState extends State<ScannerPage> {
     );
   }
 
-  // --- CONSTRUÇÃO DA TELA (DESIGN) ---
   @override
   Widget build(BuildContext context) {
+    final provider = Provider.of<ConferenciaProvider>(context);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Ler Código de Barras"),
-        // Removemos os botões daqui (actions)
-      ),
-      // STACK: Permite colocar elementos uns sobre os outros
-      // Camada 1 (Fundo): Câmera
-      // Camada 2 (Frente): Controles no rodapé
+      appBar: AppBar(title: const Text("Ler Código de Barras")),
       body: Stack(
         children: [
-          // 1. VISUALIZADOR DA CÂMERA (Ocupa a tela toda)
+          // Camada de fundo: o preview da câmera.
           MobileScanner(
             controller: controller,
             onDetect: _onDetect,
           ),
 
-          // 2. BARRA DE CONTROLES INFERIOR
-          // Positioned fixa o widget na parte de baixo (bottom: 0)
+          // Camada superior: Rodapé com controles de lanterna, modo e câmera.
           Positioned(
             bottom: 0,
             left: 0,
             right: 0,
             child: Container(
-              // Fundo preto semitransparente (60% opacidade) para dar leitura
-              color: Colors.black.withOpacity(0.6),
-              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
+              color: Colors.black.withValues(
+                  alpha: 0.6), // Fundo translúcido para visibilidade.
+              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 10),
               child: Column(
-                mainAxisSize:
-                    MainAxisSize.min, // Ocupa o mínimo de altura possível
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    "Aponte para o código de barras",
+                  // Texto informativo sobre o modo de operação atual.
+                  Text(
+                    provider.leituraContinua
+                        ? "Modo: RÁPIDO (+1)"
+                        : "Modo: CONFERÊNCIA (Qtd)",
                     style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
+                      color: provider.leituraContinua
+                          ? Colors.greenAccent
+                          : Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 20), // Espaço entre texto e botões
+                  const SizedBox(height: 15),
 
-                  // LINHA DE BOTÕES
                   Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.spaceEvenly, // Espalha os botões
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      // --- BOTÃO DA LANTERNA (FLASH) ---
-                      // ValueListenableBuilder: Só redesenha este botão quando a luz muda
+                      // --- BOTÃO LANTERNA ---
                       ValueListenableBuilder(
                         valueListenable: controller,
                         builder: (context, state, child) {
                           final isFlashOn = state.torchState == TorchState.on;
                           return IconButton.filled(
-                            // Se ligado: Amarelo. Se desligado: Cinza Escuro
+                            tooltip: "Lanterna",
                             style: IconButton.styleFrom(
                                 backgroundColor: isFlashOn
                                     ? Colors.yellow
@@ -216,26 +224,48 @@ class _ScannerPageState extends State<ScannerPage> {
                             icon: Icon(
                               isFlashOn ? Icons.flash_on : Icons.flash_off,
                               color: isFlashOn ? Colors.black : Colors.white,
-                              size: 32,
+                              size: 28,
                             ),
                             onPressed: () => controller.toggleTorch(),
                           );
                         },
                       ),
 
-                      // --- BOTÃO DE VIRAR CÂMERA ---
+                      // --- BOTÃO ALTERNAR MODO (CONTÍNUO VS POPUP) ---
+                      IconButton.filled(
+                        tooltip: "Alternar Modo de Leitura",
+                        style: IconButton.styleFrom(
+                          backgroundColor: provider.leituraContinua
+                              ? Colors.green
+                              : Colors.grey[800],
+                        ),
+                        icon: Icon(
+                          provider.leituraContinua
+                              ? Icons.autorenew
+                              : Icons.playlist_add_check,
+                          color: Colors.white,
+                          size: 32,
+                        ),
+                        onPressed: () {
+                          provider
+                              .toggleLeituraContinua(!provider.leituraContinua);
+                        },
+                      ),
+
+                      // --- BOTÃO INVERTER CÂMERA ---
                       ValueListenableBuilder(
                         valueListenable: controller,
                         builder: (context, state, child) {
                           final isFront =
                               state.cameraDirection == CameraFacing.front;
                           return IconButton.filled(
+                            tooltip: "Trocar Câmera",
                             style: IconButton.styleFrom(
                                 backgroundColor: Colors.grey[800]),
                             icon: Icon(
                               isFront ? Icons.camera_front : Icons.camera_rear,
                               color: Colors.white,
-                              size: 32,
+                              size: 28,
                             ),
                             onPressed: () => controller.switchCamera(),
                           );

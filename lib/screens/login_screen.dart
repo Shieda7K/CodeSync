@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/conferencia_provider.dart';
-import 'home_screen.dart';
+import '../providers/conferencia_provider.dart'; // Acesso à lógica de login
+import 'home_screen.dart'; // Para onde vamos após logar
 
+// Usamos StatefulWidget pois esta tela tem "vida própria":
+// Ela precisa atualizar a tela quando o usuário digita ou quando o loading gira.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -11,55 +13,60 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // Controllers permitem capturar o texto digitado nos campos
-  // Dica: Definimos valores iniciais (text: ...) para facilitar testes rápidos
-  final _emailController = TextEditingController(text: "admin@bling.com");
+  // --- CONTROLADORES DE TEXTO ---
+  // Os controladores capturam o que é digitado para que possamos enviar os dados ao servidor.
+  // Dica: Valores pré-preenchidos facilitam o fluxo de testes durante o desenvolvimento.
+  final _emailController = TextEditingController(text: "admin@prodsync.com");
   final _passController = TextEditingController(text: "123");
 
-  // Variável de estado para controlar o loading (spinner)
+  // Variável de estado para controlar se o spinner (rodinha de carregamento) está visível.
   bool _isLoading = false;
 
   // --- LÓGICA DE LOGIN ---
   void _fazerLogin() async {
-    // Esconde o teclado para melhor UX ao iniciar o processo
+    // 1. Fecha o teclado do celular imediatamente para melhorar a experiência visual.
     FocusScope.of(context).unfocus();
 
-    // Inicia o loading visual
+    // 2. Inicia o estado de carregamento. Isso desativa o botão e mostra o spinner.
     setState(() => _isLoading = true);
 
-    // Acessa o provider sem "listen: true" (listen: false)
-    // Pois estamos apenas chamando um método, não reconstruindo a tela baseada em dados
+    // 3. Acessa o Provider de Conferência.
+    // listen: false -> Indica que este método build não precisa ser re-executado se
+    // os dados no Provider mudarem, pois estamos apenas disparando uma ação.
     final provider = Provider.of<ConferenciaProvider>(context, listen: false);
 
-    // Aguarda a simulação de login (delay de 1s definido no provider)
+    // 4. Dispara a chamada assíncrona para a sua API em Node.js.
     bool sucesso =
         await provider.login(_emailController.text, _passController.text);
 
     // --- CORREÇÃO DE SEGURANÇA (ASYNC GAP) ---
-    // Verificamos se a tela ainda existe (mounted) antes de tentar atualizá-la.
-    // Se o usuário saiu da tela durante o 'await', paramos aqui para evitar crash.
+    // Devido ao tempo de resposta da rede, o usuário pode ter saído da tela de login.
+    // Verificamos se o widget ainda está "montado" (ativo) antes de manipular o contexto.
     if (!mounted) return;
 
-    // Para o loading visual
+    // 5. Finaliza o estado de carregamento.
     setState(() => _isLoading = false);
 
     if (sucesso) {
-      // pushReplacement: Substitui a tela atual (Login) pela Home.
-      // Isso impede que o usuário volte para o Login apertando "Voltar".
+      // SUCESSO: Navega para a HomeScreen.
+      // pushReplacement: Substitui o Login pela Home na pilha de navegação,
+      // impedindo o usuário de voltar à tela de login após estar autenticado.
       Navigator.pushReplacement(
           context, MaterialPageRoute(builder: (_) => const HomeScreen()));
     } else {
-      // Feedback de erro
+      // ERRO: Exibe um SnackBar vermelho na parte inferior informando a falha.
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("Credenciais inválidas! Tente admin@bling.com"),
+          content: Text("Credenciais inválidas! Tente admin@prodsync.com"),
           backgroundColor: Colors.red,
         ),
       );
     }
   }
 
-  // É boa prática descartar os controllers quando a tela morre para liberar memória
+  // --- LIMPEZA DE MEMÓRIA ---
+  // É fundamental descartar os controladores quando a tela é destruída para
+  // evitar vazamentos de memória (memory leaks).
   @override
   void dispose() {
     _emailController.dispose();
@@ -67,16 +74,18 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  // --- CONSTRUÇÃO DA INTERFACE ---
   @override
   Widget build(BuildContext context) {
-    // Detecta configurações do sistema (Dark Mode vs Light Mode)
+    // Detecta se o tema atual é Dark para ajustar o contraste dos elementos.
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      // Fundo adaptável: Escuro no Dark Mode, Cinza claro no Light Mode
+      // Fundo adaptável: Cinza escuro para Dark Mode, Cinza claro para Light Mode.
       backgroundColor: isDark ? Colors.grey[900] : Colors.grey[200],
 
-      // Center + SingleChildScrollView garante que a tela role se o teclado cobrir os campos
+      // SingleChildScrollView: Essencial para evitar erros de layout quando
+      // o teclado virtual aparece e "espreme" o conteúdo.
       body: Center(
         child: SingleChildScrollView(
           child: Padding(
@@ -84,26 +93,26 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // --- LOGO / ÍCONE ---
+                // --- IDENTIDADE VISUAL ---
                 Icon(Icons.inventory,
                     size: 80,
-                    // Cor adaptável
                     color: isDark ? Colors.blueGrey[200] : Colors.blueGrey),
                 const SizedBox(height: 20),
+
                 Text(
                   "WMS • ProdSync",
                   style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      // Texto Branco no escuro, Preto no claro
                       color: isDark ? Colors.white : Colors.black87),
                 ),
                 const SizedBox(height: 40),
 
-                // --- CAMPO EMAIL ---
+                // --- INPUT: EMAIL ---
                 TextField(
                   controller: _emailController,
-                  keyboardType: TextInputType.emailAddress, // Teclado com @
+                  keyboardType: TextInputType
+                      .emailAddress, // Otimiza o teclado com o caractere '@'.
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
                   decoration: InputDecoration(
                     labelText: "Email",
@@ -111,17 +120,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: isDark ? Colors.grey[400] : Colors.grey[700]),
                     border: const OutlineInputBorder(),
                     filled: true,
-                    // Campo cinza escuro no Dark Mode para não ofuscar
                     fillColor: isDark ? Colors.grey[800] : Colors.white,
                     prefixIcon: const Icon(Icons.email),
                   ),
                 ),
                 const SizedBox(height: 16),
 
-                // --- CAMPO SENHA ---
+                // --- INPUT: SENHA ---
                 TextField(
                   controller: _passController,
-                  obscureText: true, // Esconde os caracteres
+                  obscureText: true, // Mascara os caracteres para segurança.
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
                   decoration: InputDecoration(
                     labelText: "Senha",
@@ -135,9 +143,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // --- BOTÃO DE LOGIN ---
+                // --- BOTÃO DE ACESSO ---
                 SizedBox(
-                  width: double.infinity,
+                  width: double.infinity, // Ocupa toda a largura da tela.
                   height: 50,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
@@ -147,8 +155,9 @@ class _LoginScreenState extends State<LoginScreen> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    // Se estiver carregando, desativa o clique (null)
+                    // Se estiver carregando, o clique é desativado (null).
                     onPressed: _isLoading ? null : _fazerLogin,
+
                     child: _isLoading
                         ? const SizedBox(
                             height: 24,
@@ -163,8 +172,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // --- DICA DE RODAPÉ ---
-                Text("Dica: admin@bling.com ou admin@prodsync.com",
+                // --- TEXTO DE SUPORTE ---
+                Text("Dica: admin@prodsync.com ou admin@bling.com",
                     textAlign: TextAlign.center,
                     style: TextStyle(
                         fontSize: 12,

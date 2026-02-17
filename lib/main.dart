@@ -1,70 +1,87 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'providers/conferencia_provider.dart';
-import 'screens/login_screen.dart';
+import 'package:flutter/material.dart'; // Widgets visuais do Google (Android style)
+import 'package:provider/provider.dart'; // Biblioteca de gerenciamento de estado
+import 'providers/conferencia_provider.dart'; // Nossa "memória" do app
+import 'screens/login_screen.dart'; // A primeira tela que o usuário vê
 
-// Ponto de entrada do aplicativo
+// --- PONTO DE PARTIDA ---
+// A função main() é a primeira coisa que o Dart executa ao abrir o app.
 void main() {
-  // Inicializa o Widget raiz do aplicativo
+  // runApp pega o Widget raiz (MyApp) e o "monta" na tela do celular.
   runApp(const MyApp());
 }
 
-// Widget Principal (Raiz)
+// --- WIDGET RAIZ ---
+// Este widget configura toda a estrutura global do aplicativo.
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // MultiProvider: Gerenciador de injeção de dependência.
-    // Ele cria e fornece as instâncias dos Providers para toda a árvore de widgets abaixo dele.
+    // 1. INJEÇÃO DE DEPENDÊNCIA (MultiProvider)
+    // O MultiProvider fica no topo da árvore. Isso significa que QUALQUER widget
+    // dentro do app (filhos, netos, bisnetos...) consegue acessar os providers declarados aqui.
     return MultiProvider(
       providers: [
-        // Cria a instância única do ConferenciaProvider (Singleton no escopo do app)
-        // Isso permite acessar os dados da conferência e configurações em qualquer tela.
+        // Cria a instância do ConferenciaProvider.
+        // O "create" é executado apenas uma vez. Essa instância fica viva na memória
+        // enquanto o app estiver aberto, guardando o usuário logado e as notas.
         ChangeNotifierProvider(create: (_) => ConferenciaProvider()),
       ],
-      // Consumer: Escuta mudanças no ConferenciaProvider.
-      // Se algo mudar no provider (como o modoEscuro), este Builder roda de novo.
+
+      // 2. REATIVIDADE GLOBAL (Consumer)
+      // O Consumer "abraça" o MaterialApp. Por que?
+      // Porque se o usuário mudar o tema (Dark/Light) lá nas configurações,
+      // o Provider avisa este Consumer, que reconstrói o MaterialApp com as novas cores.
       child: Consumer<ConferenciaProvider>(
         builder: (context, provider, child) {
           return MaterialApp(
+            // Título interno (usado no gerenciador de tarefas do Android)
             title: 'WMS ProdSync',
-            // Remove a faixa "DEBUG" do canto superior direito
+
+            // Remove aquela faixinha vermelha escrito "DEBUG" no canto da tela
             debugShowCheckedModeBanner: false,
 
-            // --- TEMA CLARO (LIGHT) ---
+            // --- CONFIGURAÇÃO DO TEMA CLARO (LIGHT MODE) ---
             theme: ThemeData(
-              useMaterial3: true, // Ativa o design Material 3 (padrão novo)
-              // Define as cores baseadas em uma semente (Seed Color)
+              useMaterial3: true, // Ativa o novo design do Google (Material 3)
+
+              // ColorScheme.fromSeed: O jeito moderno de criar temas.
+              // Você escolhe uma cor semente (Azul) e o Flutter gera todas as outras
+              // cores (botões, fundos, textos) combinando harmoniosamente.
               colorScheme: ColorScheme.fromSeed(
                 seedColor: Colors.blue,
-                brightness: Brightness.light,
+                brightness: Brightness.light, // Modo Claro
               ),
-              // Ajusta a cor da AppBar para combinar com o tema
+
+              // Personalização manual da Barra Superior (AppBar) para ser Azul com texto Branco
               appBarTheme: const AppBarTheme(
                 backgroundColor: Colors.blue,
                 foregroundColor: Colors.white,
               ),
             ),
 
-            // --- TEMA ESCURO (DARK) ---
+            // --- CONFIGURAÇÃO DO TEMA ESCURO (DARK MODE) ---
             darkTheme: ThemeData(
               useMaterial3: true,
-              // Define cores escuras baseadas na mesma semente
+
+              // Gera uma paleta de cores escuras baseada no mesmo Azul
               colorScheme: ColorScheme.fromSeed(
                 seedColor: Colors.blue,
-                brightness: Brightness.dark, // Importante: Define brilho escuro
+                brightness: Brightness.dark, // Modo Escuro
               ),
-              // Ajustes específicos para Dark Mode
-              scaffoldBackgroundColor: Colors.grey[900], // Fundo cinza escuro
+
+              // Ajuste fino: Fundo das telas (Scaffold) será um cinza quase preto (900)
+              // para ser confortável aos olhos à noite.
+              scaffoldBackgroundColor: Colors.grey[900],
             ),
 
-            // --- CONTROLE DE TEMA ---
-            // O App decide qual tema usar (Light ou Dark) baseando-se na variável
-            // 'modoEscuro' que está dentro do Provider.
+            // --- LÓGICA DE TROCA DE TEMA ---
+            // Aqui o app decide qual dos dois temas acima usar.
+            // Ele olha para a variável 'modoEscuro' dentro do nosso Provider.
             themeMode: provider.modoEscuro ? ThemeMode.dark : ThemeMode.light,
 
-            // Tela inicial do aplicativo
+            // 3. ROTA INICIAL
+            // Define qual é a primeira tela que aparece ao abrir o app.
             home: const LoginScreen(),
           );
         },
