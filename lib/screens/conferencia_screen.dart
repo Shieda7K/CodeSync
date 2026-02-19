@@ -3,8 +3,16 @@ import 'package:provider/provider.dart';
 import '../providers/conferencia_provider.dart';
 import 'scanner_page.dart';
 
-class ConferenciaScreen extends StatelessWidget {
+class ConferenciaScreen extends StatefulWidget {
   const ConferenciaScreen({super.key});
+
+  @override
+  State<ConferenciaScreen> createState() => _ConferenciaScreenState();
+}
+
+class _ConferenciaScreenState extends State<ConferenciaScreen> {
+  // Variável de estado para controlar a trava e o visual do botão de finalização
+  bool _isFinalizando = false;
 
   @override
   Widget build(BuildContext context) {
@@ -126,31 +134,68 @@ class ConferenciaScreen extends StatelessWidget {
               child: nota.completa
                   ? ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green),
-                      icon: const Icon(Icons.check, color: Colors.white),
-                      label: const Text("FINALIZAR E ATUALIZAR ESTOQUE",
-                          style: TextStyle(color: Colors.white)),
-                      onPressed: () {
-                        // Exibe confirmação de sucesso antes de enviar à API.
-                        showDialog(
-                            context: context,
-                            builder: (ctx) => AlertDialog(
-                                  title: const Text("Sucesso"),
-                                  content: const Text(
-                                      "Nota finalizada! Estoque atualizado no ERP."),
-                                  actions: [
-                                    TextButton(
-                                        onPressed: () {
-                                          provider
-                                              .finalizarConferencia(); // Chama a API e limpa estado.
-                                          Navigator.pop(ctx); // Fecha popup.
-                                          Navigator.pop(
-                                              context); // Volta à Home.
-                                        },
-                                        child: const Text("OK"))
-                                  ],
-                                ));
-                      },
+                        backgroundColor: Colors.green,
+                        disabledBackgroundColor: Colors.green
+                            .withValues(alpha: 0.6), // Cor do botão bloqueado
+                      ),
+                      // Troca o ícone por um loading se estiver enviando
+                      icon: _isFinalizando
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                  color: Colors.white, strokeWidth: 2))
+                          : const Icon(Icons.check, color: Colors.white),
+                      label: Text(
+                          _isFinalizando
+                              ? "A ENVIAR..."
+                              : "FINALIZAR E ATUALIZAR ESTOQUE",
+                          style: const TextStyle(color: Colors.white)),
+                      // Se estiver enviando, onPressed vira 'null' e trava o botão
+                      onPressed: _isFinalizando
+                          ? null
+                          : () async {
+                              // 1. Trava a tela e altera o visual do botão
+                              setState(() {
+                                _isFinalizando = true;
+                              });
+
+                              // 2. Chama a API no backend (Node.js) e aguarda a resposta
+                              await provider.finalizarConferencia();
+
+                              // Verifica se a tela ainda existe antes de usar o context
+                              if (!context.mounted) {
+                                return;
+                              }
+
+                              // 3. Destrava a tela
+                              setState(() {
+                                _isFinalizando = false;
+                              });
+
+                              // 4. Exibe confirmação de sucesso APÓS envio para a API.
+                              showDialog(
+                                  context: context,
+                                  barrierDismissible:
+                                      false, // Impede clique fora para fechar
+                                  builder: (ctx) => AlertDialog(
+                                        title: const Text("Sucesso",
+                                            style:
+                                                TextStyle(color: Colors.green)),
+                                        content: const Text(
+                                            "Nota finalizada! Estoque atualizado no ERP."),
+                                        actions: [
+                                          TextButton(
+                                              onPressed: () {
+                                                Navigator.pop(
+                                                    ctx); // Fecha popup.
+                                                Navigator.pop(
+                                                    context); // Volta à Home.
+                                              },
+                                              child: const Text("OK"))
+                                        ],
+                                      ));
+                            },
                     )
                   : ElevatedButton.icon(
                       icon: const Icon(Icons.qr_code_scanner),

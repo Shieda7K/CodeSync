@@ -4,6 +4,8 @@ import 'package:flutter/services.dart'; // Para controlar o formato de entrada d
 import 'package:mobile_scanner/mobile_scanner.dart'; // O motor que acessa a câmera e decodifica os códigos de barras.
 import 'package:provider/provider.dart'; // Para acessar o estado global do app (ConferenciaProvider).
 import 'package:vibration/vibration.dart'; // Plugin para fazer o celular vibrar.
+import 'package:audioplayers/audioplayers.dart'; // Plugin para tocar sons personalizados.
+
 import '../providers/conferencia_provider.dart';
 import '../models/nota_fiscal.dart';
 
@@ -24,14 +26,23 @@ class _ScannerPageState extends State<ScannerPage> {
     detectionSpeed: DetectionSpeed.noDuplicates,
   );
 
+  final AudioPlayer _audioPlayer = AudioPlayer();
   // Variável de controle ("semaforo") para impedir processamento simultâneo.
   // Quando true, ignora novos códigos detectados pela câmera.
   bool _bloqueado = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Configura o player para efeitos sonoros instantâneos (desliga o buffer)
+    _audioPlayer.setPlayerMode(PlayerMode.lowLatency);
+  }
 
   // Método dispose: Chamado quando a tela é fechada.
   // É crucial descartar o controller aqui para liberar a câmera para outros apps e economizar bateria.
   @override
   void dispose() {
+    _audioPlayer.dispose();
     controller.dispose();
     super.dispose();
   }
@@ -40,14 +51,20 @@ class _ScannerPageState extends State<ScannerPage> {
   // Chamada automaticamente toda vez que a câmera identifica um código de barras.
   void _onDetect(BarcodeCapture capture) async {
     // 1. Bloqueio de Segurança: Se já estamos processando um código, saímos imediatamente.
-    if (_bloqueado) return;
+    if (_bloqueado) {
+      return;
+    }
 
     final List<Barcode> barcodes = capture.barcodes;
-    if (barcodes.isEmpty) return; // Se não capturou nada válido, sai.
+    if (barcodes.isEmpty) {
+      return; // Se não capturou nada válido, sai.
+    }
 
     final codigo =
         barcodes.first.rawValue; // Extrai o valor do código (string).
-    if (codigo == null) return;
+    if (codigo == null) {
+      return;
+    }
 
     // 2. Bloqueia novas leituras para processar a atual.
     setState(() => _bloqueado = true);
@@ -55,7 +72,15 @@ class _ScannerPageState extends State<ScannerPage> {
     // Obtém acesso ao Provider (sem 'listen', pois não precisamos reconstruir a tela aqui, apenas chamar métodos).
     final provider = Provider.of<ConferenciaProvider>(context, listen: false);
 
-    // 3. Feedback Tátil: Vibra o celular se a configuração estiver ativa.
+    // Feedback Sonoro
+    // 1. SOM PRIMEIRO (Zero delay, executa instantaneamente)
+    if (provider.somAtivado) {
+      await _audioPlayer
+          .stop(); // <-- ADICIONE ESTA LINHA (Rebobina o som para o início)
+      await _audioPlayer.play(AssetSource('sounds/beep.mp3'));
+    }
+
+    // 2. Feedback Tátil: Vibra o celular se a configuração estiver ativa.
     if (provider.vibracaoAtivada) {
       if (await Vibration.hasVibrator()) {
         Vibration.vibrate(duration: 100); // Vibração curta (100ms).
@@ -63,7 +88,9 @@ class _ScannerPageState extends State<ScannerPage> {
     }
 
     // Verificação de segurança: garante que a tela ainda existe antes de continuar.
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
 
     // 4. Validação: Verifica se o código lido existe na Nota Fiscal selecionada.
     final item = provider.validarProduto(codigo);
@@ -94,7 +121,9 @@ class _ScannerPageState extends State<ScannerPage> {
 
             // Pausa de 1.5s para o usuário ler a mensagem antes de sair.
             await Future.delayed(const Duration(milliseconds: 1500));
-            if (mounted) Navigator.pop(context); // Fecha a tela do scanner.
+            if (mounted) {
+              Navigator.pop(context); // Fecha a tela do scanner.
+            }
           } else {
             // Nota ainda incompleta: Mostra feedback verde (+1).
             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
@@ -114,13 +143,16 @@ class _ScannerPageState extends State<ScannerPage> {
 
         // Delay forçado de 1 segundo entre leituras no modo contínuo para evitar duplicidade acidental.
         await Future.delayed(const Duration(milliseconds: 1000));
-        if (mounted)
-          setState(() => _bloqueado = false); // Libera para o próximo código.
+        if (mounted) {
+          setState(() => _bloqueado = false);
+        }
       } else {
         // --- MODO POPUP (Conferência Manual) ---
         // Pausa a câmera para economizar recursos e focar na digitação.
         await controller.stop();
-        if (!mounted) return;
+        if (!mounted) {
+          return;
+        }
 
         // Abre o diálogo para digitar a quantidade.
         await _mostrarPopupQuantidade(context, provider, item);
@@ -134,12 +166,14 @@ class _ScannerPageState extends State<ScannerPage> {
             backgroundColor: Colors.blueAccent,
           ));
           await Future.delayed(const Duration(seconds: 1));
-          if (mounted)
+          if (mounted) {
             Navigator.pop(context); // Fecha o scanner automaticamente.
+          }
         } else {
           // Se não acabou, retoma a câmera para o próximo item.
-          await controller.start();
-          if (mounted) setState(() => _bloqueado = false);
+          if (mounted) {
+            setState(() => _bloqueado = false);
+          }
         }
       }
     } else {
@@ -152,7 +186,9 @@ class _ScannerPageState extends State<ScannerPage> {
       );
       // Pausa maior (2s) em caso de erro para o usuário perceber o problema.
       await Future.delayed(const Duration(seconds: 2));
-      if (mounted) setState(() => _bloqueado = false);
+      if (mounted) {
+        setState(() => _bloqueado = false);
+      }
     }
   }
 
@@ -192,7 +228,9 @@ class _ScannerPageState extends State<ScannerPage> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx), // Fecha sem fazer nada.
+              onPressed: () {
+                Navigator.pop(ctx); // Fecha sem fazer nada.
+              },
               child:
                   const Text("CANCELAR", style: TextStyle(color: Colors.red)),
             ),
