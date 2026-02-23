@@ -6,7 +6,7 @@ import '../models/nota_fiscal.dart'; // Importa os modelos para transformar resp
 class ApiService {
   // Define o endereço base do servidor.
   // O IP '192.168.0.6' deve ser o endereço da sua máquina na rede local para testes com celular real.
-  static const String baseUrl = "http://192.168.0.6:3000";
+  static const String baseUrl = "http://192.168.55.1:3000";
 
   // --- GERENCIADOR DE CABEÇALHOS (HEADERS) ---
   // Função interna para padronizar o envio de metadados em todas as requisições.

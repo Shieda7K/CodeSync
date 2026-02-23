@@ -1,0 +1,54 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- MODELAGEM DE USUÁRIO ---
+model User {
+  id         Int          @id @default(autoincrement())
+  email      String       @unique
+  password   String       // Aqui salvaremos o hash do bcrypt
+  name       String
+  company    String       @default("Empresa Padrão")
+  erpType    String       @default("PRODSYNC")
+  themeColor String       @default("blue")
+  notas      NotaFiscal[]
+}
+
+// --- MODELAGEM DA NOTA FISCAL ---
+model NotaFiscal {
+  id             Int        @id @default(autoincrement())
+  numero         String     @unique
+  fornecedor     String
+  transportadora String
+  data_emissao   DateTime   @default(now())
+  status         StatusNF   @default(PENDENTE)
+  
+  // Relacionamentos
+  userId         Int
+  user           User       @relation(fields: [userId], references: [id])
+  itens          ItemNota[]
+}
+
+model ItemNota {
+  id            Int        @id @default(autoincrement())
+  ean           String     // Código de barras (SKU)
+  nome          String
+  qtd_esperada  Int
+  qtd_conferida Int        @default(0)
+  
+  // Relacionamento com a Nota
+  notaId        Int
+  nota          NotaFiscal @relation(fields: [notaId], references: [id])
+}
+
+enum StatusNF {
+  PENDENTE
+  CONFERINDO
+  CONCLUIDO
+}
