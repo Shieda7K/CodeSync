@@ -2,11 +2,12 @@ import 'dart:convert'; // Biblioteca necessária para converter dados entre Stri
 import 'package:http/http.dart'
     as http; // Pacote para realizar requisições web (GET, POST, etc).
 import '../models/nota_fiscal.dart'; // Importa os modelos para transformar respostas da API em objetos de classe.
+import '../config/env_config.dart';
 
 class ApiService {
   // Define o endereço base do servidor.
   // O IP '192.168.0.6' deve ser o endereço da sua máquina na rede local para testes com celular real.
-  static const String baseUrl = "http://192.168.55.1:3000";
+  final String baseUrl = EnvConfig.baseUrl;
 
   // --- GERENCIADOR DE CABEÇALHOS (HEADERS) ---
   // Função interna para padronizar o envio de metadados em todas as requisições.

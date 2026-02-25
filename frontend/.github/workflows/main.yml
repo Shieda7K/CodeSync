@@ -5,7 +5,7 @@ on:
     branches:
       ["main", "dev/backend", "dev/frontend", "feature-integracao-backend"]
   pull_request:
-    branches: ["main", "feature-integracao-backend"]
+    branches: ["main"]
 
 jobs:
   security-gate:
