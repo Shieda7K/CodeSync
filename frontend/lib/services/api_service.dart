@@ -6,8 +6,8 @@ import '../config/env_config.dart';
 
 class ApiService {
   // Define o endereço base do servidor.
-  // O IP '192.168.0.6' deve ser o endereço da sua máquina na rede local para testes com celular real.
-  final String baseUrl = EnvConfig.baseUrl;
+  // Busca valor atual do baseURL de forma assíncrona, permitindo que o usuário tenha a opção de configurar uma URL personalizada (ex: Ngrok) sem precisar recompilar o app.
+  Future<String> get baseUrl async => await EnvConfig.baseUrl;
 
   // --- GERENCIADOR DE CABEÇALHOS (HEADERS) ---
   // Função interna para padronizar o envio de metadados em todas as requisições.

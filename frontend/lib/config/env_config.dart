@@ -1,12 +1,33 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
 class EnvConfig {
-  // Mude para 'true' quando gerar o APK para os amigos
-  // Mude para 'false' quando estiver testando no seu PC
   static const bool isProduction = false;
 
-  // URLs de Conexão
-  static const String localUrl = "http://192.168.0.6:3000";
-  static const String prodUrl = "https://backend-codesync.onrender.com";
+  // Suas URLs originais
+  static const String localUrl = " ";
+  static const String prodUrl =
+      "https://holy-phyllis-uniso-9c3bb2da.koyeb.app/";
 
-  // A mágica acontece aqui:
-  static String get baseUrl => isProduction ? prodUrl : localUrl;
+  // Chave para o SharedPreferences
+  static const String _customUrlKey = "custom_backend_url";
+
+  // A "Mágica" agora é assíncrona
+  static Future<String> get baseUrl async {
+    final prefs = await SharedPreferences.getInstance();
+    final customUrl = prefs.getString(_customUrlKey);
+
+    // 1. Se você digitou uma URL no app (ex: Ngrok), ela manda em tudo
+    if (customUrl != null && customUrl.isNotEmpty) {
+      return customUrl;
+    }
+
+    // 2. Se não tem URL manual, volta para a sua lógica original
+    return isProduction ? prodUrl : localUrl;
+  }
+
+  // Função para você usar no Dialog de configuração
+  static Future<void> saveCustomUrl(String url) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_customUrlKey, url);
+  }
 }
