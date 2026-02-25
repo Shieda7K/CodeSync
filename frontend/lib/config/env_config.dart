@@ -28,6 +28,10 @@ class EnvConfig {
   // Função para você usar no Dialog de configuração
   static Future<void> saveCustomUrl(String url) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_customUrlKey, url);
+    String cleanUrl = url.trim();
+    if (cleanUrl.endsWith('/')) {
+      cleanUrl = cleanUrl.substring(0, cleanUrl.length - 1);
+    }
+    await prefs.setString(_customUrlKey, cleanUrl);
   }
 }
