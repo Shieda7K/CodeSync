@@ -4,12 +4,12 @@ class EnvConfig {
   static const bool isProduction = false;
 
   // Suas URLs originais
-  static const String localUrl = " ";
+  static const String localUrl = "http://localhost:3000";
   static const String prodUrl =
       "https://holy-phyllis-uniso-9c3bb2da.koyeb.app/";
 
   // Chave para o SharedPreferences
-  static const String _customUrlKey = "custom_backend_url";
+  static const String _customUrlKey = "user_backend_url";
 
   // A "Mágica" agora é assíncrona
   static Future<String> get baseUrl async {
