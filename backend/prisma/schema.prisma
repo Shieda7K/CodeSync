@@ -15,9 +15,10 @@ model User {
   password   String       // Aqui salvaremos o hash do bcrypt
   name       String
   company    String       @default("Empresa Padrão")
-  erpType    String       @default("PRODSYNC")
-  themeColor String       @default("blue")
-  notas      NotaFiscal[]
+  erpType     String       @default("PRODSYNC")
+  blingApiKey String?
+  themeColor  String       @default("blue")
+  notas       NotaFiscal[]
 }
 
 // --- MODELAGEM DA NOTA FISCAL ---

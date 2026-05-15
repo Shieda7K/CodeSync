@@ -35,6 +35,43 @@ async function main() {
     }
   });
 
+  await prisma.notaFiscal.create({
+    data: {
+      id: 101, // Forçando o ID para bater com o seu teste
+      numero: "001.002.333",
+      fornecedor: "Aços & Metais Ltda",
+      transportadora: "TransRapido",
+      data_emissao: new Date(),
+      status: "pendente",
+      itens: {
+        create: [
+          {
+            codigo: "9788573516975",
+            descricao: "Manga One Piece",
+            quantidade: 1,
+            conferido: 0,
+          },
+        ],
+      },
+    },
+  });
+
+  await prisma.notaFiscal.create({
+    data: {
+      id: 102,
+      numero: "001.999.888",
+      fornecedor: "Eletrônicos S.A.",
+      transportadora: "LogBrasil",
+      data_emissao: new Date(),
+      status: "pendente",
+      itens: {
+        create: [
+          { codigo: "789300", descricao: "Fone QCY", quantidade: 20, conferido: 0 },
+        ],
+      },
+    },
+  });
+
   console.log('✅ Seed finalizado com sucesso!');
 }
 

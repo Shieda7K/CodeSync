@@ -100,6 +100,7 @@ exports.Prisma.UserScalarFieldEnum = {
   name: 'name',
   company: 'company',
   erpType: 'erpType',
+  blingApiKey: 'blingApiKey',
   themeColor: 'themeColor'
 };
 
@@ -130,6 +131,11 @@ exports.Prisma.SortOrder = {
 exports.Prisma.QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
+};
+
+exports.Prisma.NullsOrder = {
+  first: 'first',
+  last: 'last'
 };
 exports.StatusNF = exports.$Enums.StatusNF = {
   PENDENTE: 'PENDENTE',
@@ -181,7 +187,6 @@ const config = {
     "db"
   ],
   "activeProvider": "postgresql",
-  "postinstall": false,
   "inlineDatasources": {
     "db": {
       "url": {
@@ -190,13 +195,13 @@ const config = {
       }
     }
   },
-  "inlineSchema": "generator client {\n  provider = \"prisma-client-js\"\n  output   = \"../src/generated/prisma\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n  url      = env(\"DATABASE_URL\")\n}\n\n// --- MODELAGEM DE USUÁRIO ---\nmodel User {\n  id         Int          @id @default(autoincrement())\n  email      String       @unique\n  password   String // Aqui salvaremos o hash do bcrypt\n  name       String\n  company    String       @default(\"Empresa Padrão\")\n  erpType    String       @default(\"PRODSYNC\")\n  themeColor String       @default(\"blue\")\n  notas      NotaFiscal[]\n}\n\n// --- MODELAGEM DA NOTA FISCAL ---\nmodel NotaFiscal {\n  id             Int      @id @default(autoincrement())\n  numero         String   @unique\n  fornecedor     String\n  transportadora String\n  data_emissao   DateTime @default(now())\n  status         StatusNF @default(PENDENTE)\n\n  // Relacionamentos\n  userId Int\n  user   User       @relation(fields: [userId], references: [id])\n  itens  ItemNota[]\n}\n\nmodel ItemNota {\n  id            Int    @id @default(autoincrement())\n  ean           String // Código de barras (SKU)\n  nome          String\n  qtd_esperada  Int\n  qtd_conferida Int    @default(0)\n\n  // Relacionamento com a Nota\n  notaId Int\n  nota   NotaFiscal @relation(fields: [notaId], references: [id])\n}\n\nenum StatusNF {\n  PENDENTE\n  CONFERINDO\n  CONCLUIDO\n}\n",
-  "inlineSchemaHash": "e45a659011bc9e6e30a5095d4bf286245ad4db0465cbb7c38d82fd68aa1c154a",
+  "inlineSchema": "generator client {\n  provider = \"prisma-client-js\"\n  output   = \"../src/generated/prisma\"\n}\n\ndatasource db {\n  provider = \"postgresql\"\n  url      = env(\"DATABASE_URL\")\n}\n\n// --- MODELAGEM DE USUÁRIO ---\nmodel User {\n  id          Int          @id @default(autoincrement())\n  email       String       @unique\n  password    String // Aqui salvaremos o hash do bcrypt\n  name        String\n  company     String       @default(\"Empresa Padrão\")\n  erpType     String       @default(\"PRODSYNC\")\n  blingApiKey String?\n  themeColor  String       @default(\"blue\")\n  notas       NotaFiscal[]\n}\n\n// --- MODELAGEM DA NOTA FISCAL ---\nmodel NotaFiscal {\n  id             Int      @id @default(autoincrement())\n  numero         String   @unique\n  fornecedor     String\n  transportadora String\n  data_emissao   DateTime @default(now())\n  status         StatusNF @default(PENDENTE)\n\n  // Relacionamentos\n  userId Int\n  user   User       @relation(fields: [userId], references: [id])\n  itens  ItemNota[]\n}\n\nmodel ItemNota {\n  id            Int    @id @default(autoincrement())\n  ean           String // Código de barras (SKU)\n  nome          String\n  qtd_esperada  Int\n  qtd_conferida Int    @default(0)\n\n  // Relacionamento com a Nota\n  notaId Int\n  nota   NotaFiscal @relation(fields: [notaId], references: [id])\n}\n\nenum StatusNF {\n  PENDENTE\n  CONFERINDO\n  CONCLUIDO\n}\n",
+  "inlineSchemaHash": "eaebab4504ee8692d71fe86fef52cb1646eefe35d2dfa59d2fd4107d7dfdf264",
   "copyEngine": true
 }
 config.dirname = '/'
 
-config.runtimeDataModel = JSON.parse("{\"models\":{\"User\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"email\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"password\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"name\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"company\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"erpType\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"themeColor\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"notas\",\"kind\":\"object\",\"type\":\"NotaFiscal\",\"relationName\":\"NotaFiscalToUser\"}],\"dbName\":null},\"NotaFiscal\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"numero\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"fornecedor\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"transportadora\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"data_emissao\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"status\",\"kind\":\"enum\",\"type\":\"StatusNF\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"user\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"NotaFiscalToUser\"},{\"name\":\"itens\",\"kind\":\"object\",\"type\":\"ItemNota\",\"relationName\":\"ItemNotaToNotaFiscal\"}],\"dbName\":null},\"ItemNota\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"ean\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"nome\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"qtd_esperada\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"qtd_conferida\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"notaId\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"nota\",\"kind\":\"object\",\"type\":\"NotaFiscal\",\"relationName\":\"ItemNotaToNotaFiscal\"}],\"dbName\":null}},\"enums\":{},\"types\":{}}")
+config.runtimeDataModel = JSON.parse("{\"models\":{\"User\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"email\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"password\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"name\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"company\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"erpType\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"blingApiKey\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"themeColor\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"notas\",\"kind\":\"object\",\"type\":\"NotaFiscal\",\"relationName\":\"NotaFiscalToUser\"}],\"dbName\":null},\"NotaFiscal\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"numero\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"fornecedor\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"transportadora\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"data_emissao\",\"kind\":\"scalar\",\"type\":\"DateTime\"},{\"name\":\"status\",\"kind\":\"enum\",\"type\":\"StatusNF\"},{\"name\":\"userId\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"user\",\"kind\":\"object\",\"type\":\"User\",\"relationName\":\"NotaFiscalToUser\"},{\"name\":\"itens\",\"kind\":\"object\",\"type\":\"ItemNota\",\"relationName\":\"ItemNotaToNotaFiscal\"}],\"dbName\":null},\"ItemNota\":{\"fields\":[{\"name\":\"id\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"ean\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"nome\",\"kind\":\"scalar\",\"type\":\"String\"},{\"name\":\"qtd_esperada\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"qtd_conferida\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"notaId\",\"kind\":\"scalar\",\"type\":\"Int\"},{\"name\":\"nota\",\"kind\":\"object\",\"type\":\"NotaFiscal\",\"relationName\":\"ItemNotaToNotaFiscal\"}],\"dbName\":null}},\"enums\":{},\"types\":{}}")
 defineDmmfProperty(exports.Prisma, config.runtimeDataModel)
 config.engineWasm = {
   getRuntime: async () => require('./query_engine_bg.js'),

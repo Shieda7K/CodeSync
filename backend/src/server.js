@@ -23,13 +23,21 @@ app.use(express.json());
 import { UsuarioRepository } from './repositories/UsuarioRepository.js';
 import { AuthService } from './services/AuthService.js';
 import { createAuthRoutes } from './routes/authRoute.js';
+import NotaFiscalRepository from './repositories/NotaFiscalRepository.js';
+import NotaFiscalService from './services/NotaFiscalService.js';
+import NotaFiscalController from './controllers/NotaFiscalController.js';
+import { createNotaFiscalRoutes } from './routes/notaFiscalRoute.js';
 
 const usuarioRepo = new UsuarioRepository(prisma);
 const authService = new AuthService(usuarioRepo);
+const notaFiscalRepo = new NotaFiscalRepository(prisma);
+const notaFiscalService = new NotaFiscalService(notaFiscalRepo, usuarioRepo);
+const notaFiscalController = new NotaFiscalController(notaFiscalService);
 
 app.use('/auth', createAuthRoutes({ authService }));
+app.use('/notas', createNotaFiscalRoutes({ notaFiscalController }));
 
-// Health Check para o seu PI na UNISO
+// Health Check
 app.get("/ping", async (req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -43,3 +51,5 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`🚀 Servidor rodando em: http://localhost:${PORT}`);
 });
+
+

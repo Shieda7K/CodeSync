@@ -66,6 +66,26 @@ class ApiService {
     }
   }
 
+  // --- SINCRONIZAR BLING ---
+  // Solicita ao backend que busque notas fiscais do Bling ERP.
+  Future<Map<String, dynamic>> sincronizarBling(
+      String token, String apiKey, String userId) async {
+    final urlAtiva = await baseUrl;
+    final url = Uri.parse('$urlAtiva/notas/sincronizar');
+
+    final response = await http.post(
+      url,
+      headers: _headers(token),
+      body: jsonEncode({"apiKey": apiKey, "userId": userId}),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return jsonDecode(response.body);
+    } else {
+      throw Exception('Erro ao sincronizar com Bling: ${response.body}');
+    }
+  }
+
   // --- FINALIZAR CONFERÊNCIA (SINCRONIZAÇÃO) ---
   // Envia os resultados da contagem de produtos de volta para o servidor para atualizar o ERP.
   Future<bool> enviarConferencia(String token, NotaFiscal nota) async {

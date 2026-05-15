@@ -1149,6 +1149,7 @@ export namespace Prisma {
     name: string | null
     company: string | null
     erpType: string | null
+    blingApiKey: string | null
     themeColor: string | null
   }
 
@@ -1159,6 +1160,7 @@ export namespace Prisma {
     name: string | null
     company: string | null
     erpType: string | null
+    blingApiKey: string | null
     themeColor: string | null
   }
 
@@ -1169,6 +1171,7 @@ export namespace Prisma {
     name: number
     company: number
     erpType: number
+    blingApiKey: number
     themeColor: number
     _all: number
   }
@@ -1189,6 +1192,7 @@ export namespace Prisma {
     name?: true
     company?: true
     erpType?: true
+    blingApiKey?: true
     themeColor?: true
   }
 
@@ -1199,6 +1203,7 @@ export namespace Prisma {
     name?: true
     company?: true
     erpType?: true
+    blingApiKey?: true
     themeColor?: true
   }
 
@@ -1209,6 +1214,7 @@ export namespace Prisma {
     name?: true
     company?: true
     erpType?: true
+    blingApiKey?: true
     themeColor?: true
     _all?: true
   }
@@ -1306,6 +1312,7 @@ export namespace Prisma {
     name: string
     company: string
     erpType: string
+    blingApiKey: string | null
     themeColor: string
     _count: UserCountAggregateOutputType | null
     _avg: UserAvgAggregateOutputType | null
@@ -1335,6 +1342,7 @@ export namespace Prisma {
     name?: boolean
     company?: boolean
     erpType?: boolean
+    blingApiKey?: boolean
     themeColor?: boolean
     notas?: boolean | User$notasArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
@@ -1347,6 +1355,7 @@ export namespace Prisma {
     name?: boolean
     company?: boolean
     erpType?: boolean
+    blingApiKey?: boolean
     themeColor?: boolean
   }, ExtArgs["result"]["user"]>
 
@@ -1357,6 +1366,7 @@ export namespace Prisma {
     name?: boolean
     company?: boolean
     erpType?: boolean
+    blingApiKey?: boolean
     themeColor?: boolean
   }, ExtArgs["result"]["user"]>
 
@@ -1367,10 +1377,11 @@ export namespace Prisma {
     name?: boolean
     company?: boolean
     erpType?: boolean
+    blingApiKey?: boolean
     themeColor?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "password" | "name" | "company" | "erpType" | "themeColor", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "password" | "name" | "company" | "erpType" | "blingApiKey" | "themeColor", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     notas?: boolean | User$notasArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
@@ -1390,6 +1401,7 @@ export namespace Prisma {
       name: string
       company: string
       erpType: string
+      blingApiKey: string | null
       themeColor: string
     }, ExtArgs["result"]["user"]>
     composites: {}
@@ -1821,6 +1833,7 @@ export namespace Prisma {
     readonly name: FieldRef<"User", 'String'>
     readonly company: FieldRef<"User", 'String'>
     readonly erpType: FieldRef<"User", 'String'>
+    readonly blingApiKey: FieldRef<"User", 'String'>
     readonly themeColor: FieldRef<"User", 'String'>
   }
     
@@ -4542,6 +4555,7 @@ export namespace Prisma {
     name: 'name',
     company: 'company',
     erpType: 'erpType',
+    blingApiKey: 'blingApiKey',
     themeColor: 'themeColor'
   };
 
@@ -4587,6 +4601,14 @@ export namespace Prisma {
   };
 
   export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
+  export const NullsOrder: {
+    first: 'first',
+    last: 'last'
+  };
+
+  export type NullsOrder = (typeof NullsOrder)[keyof typeof NullsOrder]
 
 
   /**
@@ -4677,6 +4699,7 @@ export namespace Prisma {
     name?: StringFilter<"User"> | string
     company?: StringFilter<"User"> | string
     erpType?: StringFilter<"User"> | string
+    blingApiKey?: StringNullableFilter<"User"> | string | null
     themeColor?: StringFilter<"User"> | string
     notas?: NotaFiscalListRelationFilter
   }
@@ -4688,6 +4711,7 @@ export namespace Prisma {
     name?: SortOrder
     company?: SortOrder
     erpType?: SortOrder
+    blingApiKey?: SortOrderInput | SortOrder
     themeColor?: SortOrder
     notas?: NotaFiscalOrderByRelationAggregateInput
   }
@@ -4702,6 +4726,7 @@ export namespace Prisma {
     name?: StringFilter<"User"> | string
     company?: StringFilter<"User"> | string
     erpType?: StringFilter<"User"> | string
+    blingApiKey?: StringNullableFilter<"User"> | string | null
     themeColor?: StringFilter<"User"> | string
     notas?: NotaFiscalListRelationFilter
   }, "id" | "email">
@@ -4713,6 +4738,7 @@ export namespace Prisma {
     name?: SortOrder
     company?: SortOrder
     erpType?: SortOrder
+    blingApiKey?: SortOrderInput | SortOrder
     themeColor?: SortOrder
     _count?: UserCountOrderByAggregateInput
     _avg?: UserAvgOrderByAggregateInput
@@ -4731,6 +4757,7 @@ export namespace Prisma {
     name?: StringWithAggregatesFilter<"User"> | string
     company?: StringWithAggregatesFilter<"User"> | string
     erpType?: StringWithAggregatesFilter<"User"> | string
+    blingApiKey?: StringNullableWithAggregatesFilter<"User"> | string | null
     themeColor?: StringWithAggregatesFilter<"User"> | string
   }
 
@@ -4872,6 +4899,7 @@ export namespace Prisma {
     name: string
     company?: string
     erpType?: string
+    blingApiKey?: string | null
     themeColor?: string
     notas?: NotaFiscalCreateNestedManyWithoutUserInput
   }
@@ -4883,6 +4911,7 @@ export namespace Prisma {
     name: string
     company?: string
     erpType?: string
+    blingApiKey?: string | null
     themeColor?: string
     notas?: NotaFiscalUncheckedCreateNestedManyWithoutUserInput
   }
@@ -4893,6 +4922,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     company?: StringFieldUpdateOperationsInput | string
     erpType?: StringFieldUpdateOperationsInput | string
+    blingApiKey?: NullableStringFieldUpdateOperationsInput | string | null
     themeColor?: StringFieldUpdateOperationsInput | string
     notas?: NotaFiscalUpdateManyWithoutUserNestedInput
   }
@@ -4904,6 +4934,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     company?: StringFieldUpdateOperationsInput | string
     erpType?: StringFieldUpdateOperationsInput | string
+    blingApiKey?: NullableStringFieldUpdateOperationsInput | string | null
     themeColor?: StringFieldUpdateOperationsInput | string
     notas?: NotaFiscalUncheckedUpdateManyWithoutUserNestedInput
   }
@@ -4915,6 +4946,7 @@ export namespace Prisma {
     name: string
     company?: string
     erpType?: string
+    blingApiKey?: string | null
     themeColor?: string
   }
 
@@ -4924,6 +4956,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     company?: StringFieldUpdateOperationsInput | string
     erpType?: StringFieldUpdateOperationsInput | string
+    blingApiKey?: NullableStringFieldUpdateOperationsInput | string | null
     themeColor?: StringFieldUpdateOperationsInput | string
   }
 
@@ -4934,6 +4967,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     company?: StringFieldUpdateOperationsInput | string
     erpType?: StringFieldUpdateOperationsInput | string
+    blingApiKey?: NullableStringFieldUpdateOperationsInput | string | null
     themeColor?: StringFieldUpdateOperationsInput | string
   }
 
@@ -5092,10 +5126,30 @@ export namespace Prisma {
     not?: NestedStringFilter<$PrismaModel> | string
   }
 
+  export type StringNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringNullableFilter<$PrismaModel> | string | null
+  }
+
   export type NotaFiscalListRelationFilter = {
     every?: NotaFiscalWhereInput
     some?: NotaFiscalWhereInput
     none?: NotaFiscalWhereInput
+  }
+
+  export type SortOrderInput = {
+    sort: SortOrder
+    nulls?: NullsOrder
   }
 
   export type NotaFiscalOrderByRelationAggregateInput = {
@@ -5109,6 +5163,7 @@ export namespace Prisma {
     name?: SortOrder
     company?: SortOrder
     erpType?: SortOrder
+    blingApiKey?: SortOrder
     themeColor?: SortOrder
   }
 
@@ -5123,6 +5178,7 @@ export namespace Prisma {
     name?: SortOrder
     company?: SortOrder
     erpType?: SortOrder
+    blingApiKey?: SortOrder
     themeColor?: SortOrder
   }
 
@@ -5133,6 +5189,7 @@ export namespace Prisma {
     name?: SortOrder
     company?: SortOrder
     erpType?: SortOrder
+    blingApiKey?: SortOrder
     themeColor?: SortOrder
   }
 
@@ -5172,6 +5229,24 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedStringFilter<$PrismaModel>
     _max?: NestedStringFilter<$PrismaModel>
+  }
+
+  export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    mode?: QueryMode
+    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
   }
 
   export type DateTimeFilter<$PrismaModel = never> = {
@@ -5335,6 +5410,10 @@ export namespace Prisma {
     set?: string
   }
 
+  export type NullableStringFieldUpdateOperationsInput = {
+    set?: string | null
+  }
+
   export type NotaFiscalUpdateManyWithoutUserNestedInput = {
     create?: XOR<NotaFiscalCreateWithoutUserInput, NotaFiscalUncheckedCreateWithoutUserInput> | NotaFiscalCreateWithoutUserInput[] | NotaFiscalUncheckedCreateWithoutUserInput[]
     connectOrCreate?: NotaFiscalCreateOrConnectWithoutUserInput | NotaFiscalCreateOrConnectWithoutUserInput[]
@@ -5474,6 +5553,20 @@ export namespace Prisma {
     not?: NestedStringFilter<$PrismaModel> | string
   }
 
+  export type NestedStringNullableFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringNullableFilter<$PrismaModel> | string | null
+  }
+
   export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
     equals?: number | IntFieldRefInput<$PrismaModel>
     in?: number[] | ListIntFieldRefInput<$PrismaModel>
@@ -5516,6 +5609,34 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedStringFilter<$PrismaModel>
     _max?: NestedStringFilter<$PrismaModel>
+  }
+
+  export type NestedStringNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: string | StringFieldRefInput<$PrismaModel> | null
+    in?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    notIn?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    lt?: string | StringFieldRefInput<$PrismaModel>
+    lte?: string | StringFieldRefInput<$PrismaModel>
+    gt?: string | StringFieldRefInput<$PrismaModel>
+    gte?: string | StringFieldRefInput<$PrismaModel>
+    contains?: string | StringFieldRefInput<$PrismaModel>
+    startsWith?: string | StringFieldRefInput<$PrismaModel>
+    endsWith?: string | StringFieldRefInput<$PrismaModel>
+    not?: NestedStringNullableWithAggregatesFilter<$PrismaModel> | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedStringNullableFilter<$PrismaModel>
+    _max?: NestedStringNullableFilter<$PrismaModel>
+  }
+
+  export type NestedIntNullableFilter<$PrismaModel = never> = {
+    equals?: number | IntFieldRefInput<$PrismaModel> | null
+    in?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    notIn?: number[] | ListIntFieldRefInput<$PrismaModel> | null
+    lt?: number | IntFieldRefInput<$PrismaModel>
+    lte?: number | IntFieldRefInput<$PrismaModel>
+    gt?: number | IntFieldRefInput<$PrismaModel>
+    gte?: number | IntFieldRefInput<$PrismaModel>
+    not?: NestedIntNullableFilter<$PrismaModel> | number | null
   }
 
   export type NestedDateTimeFilter<$PrismaModel = never> = {
@@ -5624,6 +5745,7 @@ export namespace Prisma {
     name: string
     company?: string
     erpType?: string
+    blingApiKey?: string | null
     themeColor?: string
   }
 
@@ -5634,6 +5756,7 @@ export namespace Prisma {
     name: string
     company?: string
     erpType?: string
+    blingApiKey?: string | null
     themeColor?: string
   }
 
@@ -5684,6 +5807,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     company?: StringFieldUpdateOperationsInput | string
     erpType?: StringFieldUpdateOperationsInput | string
+    blingApiKey?: NullableStringFieldUpdateOperationsInput | string | null
     themeColor?: StringFieldUpdateOperationsInput | string
   }
 
@@ -5694,6 +5818,7 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     company?: StringFieldUpdateOperationsInput | string
     erpType?: StringFieldUpdateOperationsInput | string
+    blingApiKey?: NullableStringFieldUpdateOperationsInput | string | null
     themeColor?: StringFieldUpdateOperationsInput | string
   }
 

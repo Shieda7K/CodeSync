@@ -128,6 +128,7 @@ exports.Prisma.UserScalarFieldEnum = {
   name: 'name',
   company: 'company',
   erpType: 'erpType',
+  blingApiKey: 'blingApiKey',
   themeColor: 'themeColor'
 };
 
@@ -158,6 +159,11 @@ exports.Prisma.SortOrder = {
 exports.Prisma.QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
+};
+
+exports.Prisma.NullsOrder = {
+  first: 'first',
+  last: 'last'
 };
 exports.StatusNF = exports.$Enums.StatusNF = {
   PENDENTE: 'PENDENTE',

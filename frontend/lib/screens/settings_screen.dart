@@ -1,10 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/conferencia_provider.dart';
 import 'login_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  void _sincronizarBling(BuildContext context, ConferenciaProvider provider) async {
+    // Pega a API Key de onde estiver armazenada (SharedPreferences)
+    final prefs = await SharedPreferences.getInstance();
+    final apiKey = prefs.getString('blingApiKey') ?? '';
+
+    if (apiKey.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Configure a API Key do Bling antes de sincronizar."),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+      return;
+    }
+
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Sincronizando com Bling...")),
+      );
+    }
+
+    final resultado = await provider.sincronizarBling(apiKey);
+
+    if (!context.mounted) return;
+
+    if (resultado != null && !resultado.startsWith("Exception") && !resultado.startsWith("Erro")) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(resultado),
+          backgroundColor: Colors.green,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+      // Recarrega a lista de notas
+      await provider.buscarNovasNotas();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Erro: $resultado"),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +125,30 @@ class SettingsScreen extends StatelessWidget {
 
               const Divider(),
 
+              // --- SEÇÃO: INTEGRAÇÃO ERP ---
+              const Padding(
+                padding: EdgeInsets.all(16.0),
+                child: Text("INTEGRAÇÃO ERP - BLING",
+                    style: TextStyle(
+                        fontWeight: FontWeight.bold, color: Colors.grey)),
+              ),
+              ListTile(
+                leading: const Icon(Icons.cloud_download, color: Colors.blue),
+                title: const Text("API Key do Bling"),
+                subtitle: const Text("Toque para configurar a chave de acesso"),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+                onTap: () => _configurarBlingKey(context),
+              ),
+              ListTile(
+                leading: const Icon(Icons.sync, color: Colors.green),
+                title: const Text("Sincronizar Notas do Bling"),
+                subtitle: const Text(
+                    "Busca notas fiscais de entrada do ERP Bling"),
+                onTap: () => _sincronizarBling(context, provider),
+              ),
+
+              const Divider(),
+
               // --- SEÇÃO: AJUDA ---
               // Guia rápido para reduzir erros operacionais.
               const Padding(
@@ -139,6 +212,59 @@ class SettingsScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Future<void> _configurarBlingKey(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    final apiKeyAtual = prefs.getString('blingApiKey') ?? '';
+    final controller = TextEditingController(text: apiKeyAtual);
+
+    if (!context.mounted) return;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.key, color: Colors.blue),
+            SizedBox(width: 8),
+            Text("API Key do Bling"),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              "Insira sua API Key do Bling (v3). Você pode gerá-la em:\nConfigurações > Integracoes > API Key no painel do Bling.",
+              style: TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: "API Key",
+                border: OutlineInputBorder(),
+                prefixIcon: Icon(Icons.vpn_key),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text("CANCELAR"),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              await prefs.setString('blingApiKey', controller.text.trim());
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text("SALVAR"),
+          ),
+        ],
+      ),
     );
   }
 

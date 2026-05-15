@@ -75,11 +75,12 @@ class ItemNota {
   // Transforma o JSON do backend em um objeto ItemNota.
   factory ItemNota.fromJson(Map<String, dynamic> json) {
     return ItemNota(
-      // Aceita tanto 'ean' quanto 'codigo' para ser flexível com diferentes backends
       codigoBarras: json['ean'] ?? json['codigo'] ?? '',
-      nomeProduto: json['descricao'] ?? json['nome'] ?? 'Produto sem nome',
-      qtdEsperada: json['quantidade'] ?? 0,
-      qtdConferida: json['conferido'] ?? 0,
+      nomeProduto: json['nome'] ?? json['descricao'] ?? 'Produto sem nome',
+
+      // CORREÇÃO: Agora o Flutter vai procurar o nome exato que vem do Node.js
+      qtdEsperada: json['qtd_esperada'] ?? json['quantidade'] ?? 0,
+      qtdConferida: json['qtd_conferida'] ?? json['conferido'] ?? 0,
     );
   }
 
