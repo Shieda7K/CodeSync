@@ -166,6 +166,25 @@ class ConferenciaProvider with ChangeNotifier {
     }
   }
 
+  // Sincroniza notas fiscais do Bling ERP
+  Future<String?> sincronizarBling(String apiKey) async {
+    if (_usuarioLogado == null) return "Usuario nao logado";
+
+    try {
+      final resultado = await _api.sincronizarBling(
+        _usuarioLogado!.token,
+        apiKey,
+        _usuarioLogado!.id,
+      );
+      // Apos sincronizar, atualiza a lista de notas
+      await buscarNovasNotas();
+      return resultado['message'] as String?;
+    } catch (e) {
+      debugPrint("Erro ao sincronizar Bling: $e");
+      return e.toString();
+    }
+  }
+
   // Envia os dados para o servidor Node.js
   Future<void> finalizarConferencia() async {
     if (_notaSelecionada == null || _usuarioLogado == null) return;

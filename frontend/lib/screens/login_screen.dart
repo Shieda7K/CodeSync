@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../providers/conferencia_provider.dart'; // Acesso à lógica de login
-import 'home_screen.dart'; // Para onde vamos após logar
+import '../providers/conferencia_provider.dart';
+import 'home_screen.dart';
+import '../config/env_config.dart'; // Importante para salvar a URL personalizada
 
-// Usamos StatefulWidget pois esta tela tem "vida própria":
-// Ela precisa atualizar a tela quando o usuário digita ou quando o loading gira.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -13,48 +12,78 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  // --- CONTROLADORES DE TEXTO ---
-  // Os controladores capturam o que é digitado para que possamos enviar os dados ao servidor.
-  // Dica: Valores pré-preenchidos facilitam o fluxo de testes durante o desenvolvimento.
   final _emailController = TextEditingController(text: "admin@prodsync.com");
   final _passController = TextEditingController(text: "123");
-
-  // Variável de estado para controlar se o spinner (rodinha de carregamento) está visível.
   bool _isLoading = false;
 
-  // --- LÓGICA DE LOGIN ---
-  void _fazerLogin() async {
-    // 1. Fecha o teclado do celular imediatamente para melhorar a experiência visual.
-    FocusScope.of(context).unfocus();
+  // --- CONFIGURAÇÃO DE URL (NGROK/LOCAL/PROD) ---
+  // Abre o diálogo para o usuário digitar a URL manualmente
+  void _showConfigDialog() async {
+    String currentUrl = await EnvConfig.baseUrl; // Busca o valor atual salvo
+    final urlController = TextEditingController(text: currentUrl);
 
-    // 2. Inicia o estado de carregamento. Isso desativa o botão e mostra o spinner.
+    if (!mounted) return;
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Configurar Servidor"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              "Insira a URL do Ngrok ou IP Local:",
+              style: TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: urlController,
+              decoration: const InputDecoration(
+                hintText: "https://abcd-123.ngrok-free.app",
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("CANCELAR"),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              // Salva a nova URL no disco do celular
+              await EnvConfig.saveCustomUrl(urlController.text);
+              if (!context.mounted) return;
+              if (mounted) Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                    content: Text("Servidor atualizado com sucesso!")),
+              );
+            },
+            child: const Text("SALVAR"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _fazerLogin() async {
+    FocusScope.of(context).unfocus();
     setState(() => _isLoading = true);
 
-    // 3. Acessa o Provider de Conferência.
-    // listen: false -> Indica que este método build não precisa ser re-executado se
-    // os dados no Provider mudarem, pois estamos apenas disparando uma ação.
     final provider = Provider.of<ConferenciaProvider>(context, listen: false);
 
-    // 4. Dispara a chamada assíncrona para a sua API em Node.js.
     bool sucesso =
         await provider.login(_emailController.text, _passController.text);
 
-    // --- CORREÇÃO DE SEGURANÇA (ASYNC GAP) ---
-    // Devido ao tempo de resposta da rede, o usuário pode ter saído da tela de login.
-    // Verificamos se o widget ainda está "montado" (ativo) antes de manipular o contexto.
     if (!mounted) return;
-
-    // 5. Finaliza o estado de carregamento.
     setState(() => _isLoading = false);
 
     if (sucesso) {
-      // SUCESSO: Navega para a HomeScreen.
-      // pushReplacement: Substitui o Login pela Home na pilha de navegação,
-      // impedindo o usuário de voltar à tela de login após estar autenticado.
       Navigator.pushReplacement(
           context, MaterialPageRoute(builder: (_) => const HomeScreen()));
     } else {
-      // ERRO: Exibe um SnackBar vermelho na parte inferior informando a falha.
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text("Credenciais inválidas! Tente admin@prodsync.com"),
@@ -64,9 +93,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // --- LIMPEZA DE MEMÓRIA ---
-  // É fundamental descartar os controladores quando a tela é destruída para
-  // evitar vazamentos de memória (memory leaks).
   @override
   void dispose() {
     _emailController.dispose();
@@ -74,31 +100,37 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  // --- CONSTRUÇÃO DA INTERFACE ---
   @override
   Widget build(BuildContext context) {
-    // Detecta se o tema atual é Dark para ajustar o contraste dos elementos.
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      // Fundo adaptável: Cinza escuro para Dark Mode, Cinza claro para Light Mode.
       backgroundColor: isDark ? Colors.grey[900] : Colors.grey[200],
-
-      // SingleChildScrollView: Essencial para evitar erros de layout quando
-      // o teclado virtual aparece e "espreme" o conteúdo.
+      // ADICIONADO: AppBar transparente apenas para segurar o botão de configurações
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: Icon(
+              Icons.settings,
+              color: isDark ? Colors.white70 : Colors.black54,
+            ),
+            onPressed: _showConfigDialog,
+          ),
+        ],
+      ),
       body: Center(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.all(24.0),
+            padding: const EdgeInsets.symmetric(horizontal: 24.0),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // --- IDENTIDADE VISUAL ---
                 Icon(Icons.inventory,
                     size: 80,
                     color: isDark ? Colors.blueGrey[200] : Colors.blueGrey),
                 const SizedBox(height: 20),
-
                 Text(
                   "WMS • ProdSync",
                   style: TextStyle(
@@ -107,12 +139,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       color: isDark ? Colors.white : Colors.black87),
                 ),
                 const SizedBox(height: 40),
-
-                // --- INPUT: EMAIL ---
                 TextField(
                   controller: _emailController,
-                  keyboardType: TextInputType
-                      .emailAddress, // Otimiza o teclado com o caractere '@'.
+                  keyboardType: TextInputType.emailAddress,
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
                   decoration: InputDecoration(
                     labelText: "Email",
@@ -125,11 +154,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-
-                // --- INPUT: SENHA ---
                 TextField(
                   controller: _passController,
-                  obscureText: true, // Mascara os caracteres para segurança.
+                  obscureText: true,
                   style: TextStyle(color: isDark ? Colors.white : Colors.black),
                   decoration: InputDecoration(
                     labelText: "Senha",
@@ -142,10 +169,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
-
-                // --- BOTÃO DE ACESSO ---
                 SizedBox(
-                  width: double.infinity, // Ocupa toda a largura da tela.
+                  width: double.infinity,
                   height: 50,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
@@ -155,9 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
-                    // Se estiver carregando, o clique é desativado (null).
                     onPressed: _isLoading ? null : _fazerLogin,
-
                     child: _isLoading
                         ? const SizedBox(
                             height: 24,
@@ -171,8 +194,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 20),
-
-                // --- TEXTO DE SUPORTE ---
                 Text("Dica: admin@prodsync.com ou admin@bling.com",
                     textAlign: TextAlign.center,
                     style: TextStyle(

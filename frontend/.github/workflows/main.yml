@@ -2,10 +2,8 @@ name: Flutter DevSecOps
 
 on:
   push:
-    branches: ["main", "dev-frontend"]
-    paths:
-      - 'frontend/**'
-      - '.github/workflows/**' 
+    branches:
+      ["main", "dev/backend", "dev/frontend", "feature-integracao-backend"]
   pull_request:
     branches: ["main"]
 
@@ -23,7 +21,7 @@ jobs:
         uses: aquasecurity/trivy-action@master
         with:
           scan-type: "fs"
-          scan-ref: "frontend" 
+          scan-ref: "frontend"
           ignore-unfixed: true
           format: "table"
           exit-code: "1"

@@ -2,11 +2,14 @@ import 'dart:convert'; // Biblioteca necessária para converter dados entre Stri
 import 'package:http/http.dart'
     as http; // Pacote para realizar requisições web (GET, POST, etc).
 import '../models/nota_fiscal.dart'; // Importa os modelos para transformar respostas da API em objetos de classe.
+import '../config/env_config.dart';
 
 class ApiService {
   // Define o endereço base do servidor.
-  // O IP '192.168.0.6' deve ser o endereço da sua máquina na rede local para testes com celular real.
-  static const String baseUrl = "http://192.168.0.6:3000";
+  // Busca valor atual do baseURL de forma assíncrona, permitindo que o usuário tenha a opção de configurar uma URL personalizada (ex: Ngrok) sem precisar recompilar o app.
+  Future<String> get baseUrl async => await EnvConfig.baseUrl;
+
+  // String baseUrl = EnvConfig.baseUrl;
 
   // --- GERENCIADOR DE CABEÇALHOS (HEADERS) ---
   // Função interna para padronizar o envio de metadados em todas as requisições.
@@ -24,8 +27,9 @@ class ApiService {
   // --- LOGIN ---
   // Envia as credenciais para a rota de autenticação do backend.
   Future<User> login(String email, String password) async {
-    final url = Uri.parse(
-        '$baseUrl/auth/login'); // Converte a string em uma URI válida.
+    final urlAtiva = await baseUrl;
+
+    final url = Uri.parse('$urlAtiva/auth/login');
 
     // Realiza uma requisição POST enviando o email e senha codificados em JSON.
     final response = await http.post(
@@ -47,7 +51,8 @@ class ApiService {
   // Obtém a lista de notas que ainda precisam de conferência.
   Future<List<NotaFiscal>> getNotas(String token) async {
     // Rota filtrada por notas com status 'pendente'.
-    final url = Uri.parse('$baseUrl/notas?status=pendente');
+    final urlAtiva = await baseUrl;
+    final url = Uri.parse('$urlAtiva/notas?status=pendente');
 
     // Realiza uma requisição GET autenticada pelo token JWT.
     final response = await http.get(url, headers: _headers(token));
@@ -61,11 +66,32 @@ class ApiService {
     }
   }
 
+  // --- SINCRONIZAR BLING ---
+  // Solicita ao backend que busque notas fiscais do Bling ERP.
+  Future<Map<String, dynamic>> sincronizarBling(
+      String token, String apiKey, String userId) async {
+    final urlAtiva = await baseUrl;
+    final url = Uri.parse('$urlAtiva/notas/sincronizar');
+
+    final response = await http.post(
+      url,
+      headers: _headers(token),
+      body: jsonEncode({"apiKey": apiKey, "userId": userId}),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return jsonDecode(response.body);
+    } else {
+      throw Exception('Erro ao sincronizar com Bling: ${response.body}');
+    }
+  }
+
   // --- FINALIZAR CONFERÊNCIA (SINCRONIZAÇÃO) ---
   // Envia os resultados da contagem de produtos de volta para o servidor para atualizar o ERP.
   Future<bool> enviarConferencia(String token, NotaFiscal nota) async {
+    final urlAtiva = await baseUrl;
     // A rota utiliza o ID da nota selecionada para a atualização.
-    final url = Uri.parse('$baseUrl/notas/${nota.id}/conferencia');
+    final url = Uri.parse('$urlAtiva/notas/${nota.id}/conferencia');
 
     // Converte a lista de itens da nota em uma lista de mapas JSON (usando o método toJson da Model).
     // Isso envia apenas o essencial: código de barras e quantidade conferida.
