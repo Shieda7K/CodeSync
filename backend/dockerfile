@@ -1,0 +1,26 @@
+# Estágio de construção
+FROM node:20-slim AS builder
+
+# Instala dependências necessárias para o binário do Prisma
+RUN apt-get update -y && apt-get install -y openssl
+
+WORKDIR /app
+
+# Copia os arquivos de definição de pacotes e a pasta prisma
+COPY package*.json ./
+COPY prisma ./prisma/
+
+# Instala as dependências (isso vai disparar o 'postinstall' e gerar o Prisma Client)
+RUN npm install
+
+# Copia o restante do código (src, etc)
+COPY . .
+
+# Expõe a porta que o seu server.js usa
+EXPOSE 3000
+
+# Variáveis de ambiente padrão para produção
+ENV NODE_ENV=production
+
+# Comando para iniciar o servidor
+CMD ["npm", "start"]
