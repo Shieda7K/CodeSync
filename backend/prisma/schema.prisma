@@ -16,9 +16,11 @@ model User {
   name       String
   company    String       @default("Empresa Padrão")
   erpType     String       @default("PRODSYNC")
-  blingApiKey String?
   themeColor  String       @default("blue")
   notas       NotaFiscal[]
+  blingAccessToken  String?      @db.Text
+  blingRefreshToken String?      @db.Text
+  blingTokenExpires DateTime?
 }
 
 // --- MODELAGEM DA NOTA FISCAL ---

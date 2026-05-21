@@ -128,8 +128,10 @@ exports.Prisma.UserScalarFieldEnum = {
   name: 'name',
   company: 'company',
   erpType: 'erpType',
-  blingApiKey: 'blingApiKey',
-  themeColor: 'themeColor'
+  themeColor: 'themeColor',
+  blingAccessToken: 'blingAccessToken',
+  blingRefreshToken: 'blingRefreshToken',
+  blingTokenExpires: 'blingTokenExpires'
 };
 
 exports.Prisma.NotaFiscalScalarFieldEnum = {

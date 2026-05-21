@@ -3,21 +3,104 @@ const BLING_API_BASE = 'https://api.bling.com.br/Api/v3'; // CORREÇÃO 1: URL B
 class BlingService {
   constructor() {}
 
-  async _request(endpoint, accessToken) {
-    const url = `${BLING_API_BASE}${endpoint}`;
-    const res = await fetch(url, {
+  /**
+   * Pede uma chave nova para o Bling usando o Refresh Token de longa duração.
+   */
+  async renovarToken(refreshToken) {
+    // Suas credenciais fixas do aplicativo
+    const clientId = "d4bd8ed449547af48e35ce94cf7569ad02c571cb"; 
+    const clientSecret = "32142b96abaffae769aff389198093fdb1fe6523d6d3eace67def84278f0";
+    const credenciaisBase64 = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+
+    const response = await fetch('https://www.bling.com.br/Api/v3/oauth/token', {
+      method: 'POST',
       headers: {
-        'Authorization': `Bearer ${accessToken}`, // Requer o Access Token do OAuth2
-        'Accept': 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Authorization': `Basic ${credenciaisBase64}`,
+        'Accept': '1.0'
       },
+      body: new URLSearchParams({
+        grant_type: 'refresh_token',
+        refresh_token: refreshToken
+      })
     });
 
-    if (!res.ok) {
-      const body = await res.text();
-      throw new Error(`Bling API error (${res.status}): ${body}`);
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(`Falha ao renovar token no Bling: ${JSON.stringify(data)}`);
     }
 
+    return data; // Devolve { access_token, refresh_token, expires_in }
+  }
+
+  async _request(endpoint, accessToken, method = 'GET', body = null) {
+    const url = `${BLING_API_BASE}${endpoint}`;
+    
+    const options = {
+      method: method,
+      headers: {
+        'Authorization': `Bearer ${accessToken}`,
+        'Accept': 'application/json',
+        'Content-Type': 'application/json'
+      },
+    };
+
+    // Se houver dados para enviar (POST/PUT), anexa ao corpo da requisição
+    if (body) {
+      options.body = JSON.stringify(body);
+    }
+
+    const res = await fetch(url, options);
+
+    if (!res.ok) {
+      const errorText = await res.text();
+      throw new Error(`Bling API error (${res.status}): ${errorText}`);
+    }
+
+    // Algumas rotas (como de atualização) não retornam JSON, apenas o status de sucesso
+    if (res.status === 204) return null;
+
     return res.json();
+  }
+
+  /**
+   * Busca o ID interno do produto no Bling usando o código de barras (EAN/SKU).
+   */
+  async buscarIdProdutoPorCodigo(codigo, accessToken) {
+    const response = await this._request(`/produtos?codigo=${codigo}`, accessToken);
+    
+    if (response?.data && response.data.length > 0) {
+      return response.data[0].id; // Retorna o ID interno necessário para o estoque
+    }
+    throw new Error(`Produto com código ${codigo} não encontrado no Bling.`);
+  }
+
+  /**
+   * Busca o ID do primeiro depósito cadastrado no Bling (Geralmente o "Depósito Geral").
+   */
+  async buscarIdDepositoPadrao(accessToken) {
+    const response = await this._request('/depositos', accessToken);
+    
+    if (response?.data && response.data.length > 0) {
+      return response.data[0].id;
+    }
+    throw new Error("Nenhum depósito foi encontrado na sua conta do Bling.");
+  }
+
+  /**
+   * Lança a movimentação de estoque de um produto no Bling vinculada a um depósito.
+   */
+  async adicionarEstoqueProduto(produtoId, quantidade, accessToken, depositoId) {
+    const payload = {
+      produto: { id: produtoId },
+      deposito: { id: depositoId }, // 👇 AGORA O BLING SABE ONDE GUARDAR!
+      operacao: "E", 
+      quantidade: quantidade,
+      observacoes: "Conferido e validado via aplicativo ProdSync WMS"
+    };
+    
+    return this._request('/estoques', accessToken, 'POST', payload);
   }
 
 /**

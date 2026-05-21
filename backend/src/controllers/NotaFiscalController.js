@@ -26,23 +26,23 @@ export class NotaFiscalController {
       );
       return res.status(200).json(resultado);
     } catch (error) {
+      console.error("❌ ERRO AO FINALIZAR NOTA NO NODE:", error.message);
       return res.status(400).json({ error: error.message });
     }
   }
 
   async sincronizarBling(req, res) {
     try {
-      const { apiKey, userId } = req.body;
-      if (!apiKey || !userId) {
-        return res
-          .status(400)
-          .json({ error: 'apiKey e userId são obrigatórios' });
+      const { userId } = req.body;
+      
+      if (!userId) {
+        return res.status(400).json({ error: 'userId é obrigatório' });
       }
-      const resultado = await this.notaFiscalService.sincronizarNotasBling(
-        userId,
-        apiKey
-      );
+      
+      // Chama o serviço passando apenas o ID do usuário
+      const resultado = await this.notaFiscalService.sincronizarNotasBling(userId);
       return res.status(200).json(resultado);
+      
     } catch (error) {
       return res.status(400).json({ error: error.message });
     }

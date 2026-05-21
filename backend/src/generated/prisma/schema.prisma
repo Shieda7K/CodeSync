@@ -10,15 +10,17 @@ datasource db {
 
 // --- MODELAGEM DE USUÁRIO ---
 model User {
-  id          Int          @id @default(autoincrement())
-  email       String       @unique
-  password    String // Aqui salvaremos o hash do bcrypt
-  name        String
-  company     String       @default("Empresa Padrão")
-  erpType     String       @default("PRODSYNC")
-  blingApiKey String?
-  themeColor  String       @default("blue")
-  notas       NotaFiscal[]
+  id                Int          @id @default(autoincrement())
+  email             String       @unique
+  password          String // Aqui salvaremos o hash do bcrypt
+  name              String
+  company           String       @default("Empresa Padrão")
+  erpType           String       @default("PRODSYNC")
+  themeColor        String       @default("blue")
+  notas             NotaFiscal[]
+  blingAccessToken  String?      @db.Text
+  blingRefreshToken String?      @db.Text
+  blingTokenExpires DateTime?
 }
 
 // --- MODELAGEM DA NOTA FISCAL ---

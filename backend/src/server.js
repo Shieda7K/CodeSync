@@ -35,7 +35,7 @@ const notaFiscalService = new NotaFiscalService(notaFiscalRepo, usuarioRepo);
 const notaFiscalController = new NotaFiscalController(notaFiscalService);
 
 app.use('/auth', createAuthRoutes({ authService }));
-app.use('/notas', createNotaFiscalRoutes({ notaFiscalController }));
+app.use('/notas', createNotaFiscalRoutes({ notaFiscalController, prisma }));
 
 // Health Check
 app.get("/ping", async (req, res) => {
